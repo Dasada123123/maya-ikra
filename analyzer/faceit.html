@@ -1013,11 +1013,11 @@ function frame(c,i,title,D){
   c.globalAlpha=.08;c.beginPath();c.moveTo(-200,CH*.3);c.lineTo(CW+200,CH*.62);c.lineTo(CW+200,CH*.7);c.lineTo(-200,CH*.38);c.closePath();c.fill();c.restore();
   c.save();c.globalAlpha=.10;logo(c,CW-520,CH-640,560,'#fff','#fff','#000','#000');c.restore();
   if(D.kind==='valve')logo(c,72,84,88,'#3d7eff','#86b6ff','#1b3f99');else logo(c,72,84,88,'#ff5500','#ff8a4c','#a83600');
-  T(c,'АНАЛИЗАТОР',180,122,34,{});T(c,`ИТОГИ ${YR}`,180,160,26,{c:soft,w:700});
+  T(c,`ИТОГИ ${YR}`,180,122,34,{});T(c,D.kind==='valve'?'CS2 · Valve':'FACEIT',180,160,26,{c:soft,w:700});
   T(c,D.p.nickname,CW-72,140,32,{a:'right',c:soft,max:420});
   for(let k=0;k<TOT;k++){c.fillStyle=k<=i?'#fff':'#ffffff40';c.fillRect(72+k*((CW-144)/TOT)+4,46,(CW-144)/TOT-8,6)}
   T(c,title,72,340,84,{max:CW-144});
-  T(c,'CS2 · stats',72,CH-70,26,{c:soft,w:400});T(c,D.kind==='valve'?'итоги CS2 · Valve':'итоги FACEIT',CW-72,CH-70,26,{a:'right',c:soft,w:400});
+  T(c,D.kind==='valve'?'CS2 · Valve':'FACEIT',72,CH-70,26,{c:soft,w:400});T(c,D.kind==='valve'?'итоги CS2 · Valve':'итоги FACEIT',CW-72,CH-70,26,{a:'right',c:soft,w:400});
   return soft;
 }
 function big(c,v,x,y,size,o){T(c,String(v),x,y,size,{...o,w:700})}
@@ -1031,7 +1031,20 @@ function bars(c,x,y,w,h,vals,labels,soft,hi){
   vals.forEach((v,i)=>{const bh=v/mx*h;c.fillStyle=i===hi?'#fff':(v?'#ffffffaa':'#ffffff26');c.fillRect(x+i*bw+6,y+h-Math.max(bh,v?8:4),bw-12,Math.max(bh,v?8:4));
     T(c,labels[i],x+i*bw+bw/2,y+h+40,24,{a:'center',c:soft,w:400})});
 }
-function slides(D){
+// ===== ЗВАНИЯ: «Ты — сын Миража» =====
+const MAPP={mirage:'Сын Миража',inferno:'Дитя Инферно',nuke:'Ядерщик',dust2:'Ветеран Даста',ancient:'Хранитель Ancient',anubis:'Фараон Анубиса',vertigo:'Покоритель высоты',overpass:'Хозяин Overpass',train:'Машинист'};
+function personaOf(D){const m=(D.maps||[])[0],key=m?String(m.m).toLowerCase().replace(/^de_/,'').replace(/[^a-z0-9]/g,''):'';
+  const name=m&&m.n>=3?(MAPP[key]||('Хозяин карты '+m.m)):(D.kd>=1.3?'Машина фрагов':'Искатель ELO');
+  const why=m?`${Math.round(m.n/Math.max(1,D.n)*100)}% матчей на ${m.m} · винрейт ${Math.round(m.w/m.n*100)}%`:'';
+  const hsP=D.kind==='valve'?D.hs:(D.K?D.hs/D.K*100:0),awpS=D.kind==='valve'?0:(D.K?D.awp/D.K:0);
+  const badges=[D.kd>=1.3?'Машина фрагов · K/D '+D.kd.toFixed(2):'',hsP>=55?'Хедшотер · '+Math.round(hsP)+'% в голову':'',awpS>=0.25?'Снайпер · '+Math.round(awpS*100)+'% с AWP':'',D.n>=300?'Без выходных · '+D.n+' матчей':'',D.streak>=8?'Неудержимый · '+D.streak+' побед подряд':''].filter(Boolean);
+  return{name,why,badges}}
+function personaSlide(c,i,D){const s=frame(c,i,'Твоё звание',D),P=personaOf(D);
+  T(c,'ТЫ —',CW/2,560,54,{a:'center',c:s});const words=P.name.split(' ');let lines=[''];c.font=F(128);words.forEach(w=>{const t=(lines[lines.length-1]+' '+w).trim();if(c.measureText(t).width>CW-160&&lines[lines.length-1])lines.push(w);else lines[lines.length-1]=t});
+  lines.slice(0,3).forEach((l,k)=>T(c,l,CW/2,740+k*148,128,{a:'center',max:CW-120}));const y=740+Math.min(3,lines.length)*148+40;
+  T(c,P.why,CW/2,y,36,{a:'center',c:s,w:400,max:CW-160});
+  P.badges.slice(0,4).forEach((b,k)=>{const yy=y+120+k*130;c.fillStyle='#ffffff24';c.fillRect(140,yy,CW-280,100);T(c,b,CW/2,yy+64,40,{a:'center',max:CW-340})})}
+function slides(D){D.total=8;
   const out=[];const mk=fn=>{const cv=document.createElement('canvas');cv.width=CW;cv.height=CH;fn(cv.getContext('2d'));out.push(cv)};
   // 1. Обложка
   mk(c=>{const s=frame(c,0,`Твой ${YR} на FACEIT`,D);
@@ -1095,7 +1108,8 @@ function slides(D){
     const g=[['матчей',D.n],['винрейт',Math.round(D.wr)+'%'],['K/D',D.kd.toFixed(2)],['ADR',D.adr.toFixed(1)],['карта года',D.maps[0]?D.maps[0].m:'—'],['тиммейт года',D.mates[0]?D.mates[0].nick:'—'],
       ['лучший месяц',D.bestWr?MN[D.bestWr.i]:'—'],[D.elo&&D.elo.peak?'пик ELO':'пик уровня',D.elo&&D.elo.peak?Math.round(D.elo.peak.v):(D.pk?D.pk.lvl:'—')]];
     g.forEach(([l,v],i)=>{const x=72+(i%2)*470,y=560+Math.floor(i/2)*260;c.fillStyle='#ffffff12';c.fillRect(x,y-130,440,220);big(c,v,x+30,y,74,{max:380});T(c,l,x+30,y+50,32,{c:s,w:400})});
-    T(c,'Сделано в «Анализаторе» · CS2 stats',72,1680,34,{c:s,w:400});});
+    T(c,'FACEIT · итоги '+YR,72,1680,34,{c:s,w:400});});
+  mk(c=>personaSlide(c,7,D));
   return out;
 }
 // ---- просмотр ----
@@ -1191,7 +1205,7 @@ function calcValve(){
   const maps=[...mp.values()].sort((a,b)=>b.n-a.n),bestMap=maps.filter(m=>m.n>=3).sort((a,b)=>b.w/b.n-a.w/a.n)[0];
   const top=ms.slice().sort((a,b)=>b.me.total_kills-a.me.total_kills)[0];
   const modes={p:prem.length,w:L.filter(isWing).length,c:L.filter(isComp).length};
-  return{kind:'valve',pal:PALV,total:6,p:{nickname:pr.name||sid},n,w,wr:n?w/n*100:0,K,D,kd:D?K/D:K,adr:ms.length?S(x=>x.dpr)/ms.length:0,hs:K?HS/K*100:0,days:days.length,elapsed,
+  return{kind:'valve',pal:PALV,total:7,p:{nickname:pr.name||sid},n,w,wr:n?w/n*100:0,K,D,kd:D?K/D:K,adr:ms.length?S(x=>x.dpr)/ms.length:0,hs:K?HS/K*100:0,days:days.length,elapsed,
     Sr,prem,curPrem:(pr.ranks||{}).premier,mo,active,quiet,zero,bestWr,gap,maps,bestMap,top,modes,st:pr.stats||{},rt:pr.rating||{},first:L[0]};
 }
 function slidesValve(D){
@@ -1227,7 +1241,8 @@ function slidesValve(D){
   mk(c=>{const s=frame(c,5,`${D.p.nickname}: ${YR}`,D);
     [['матчей',D.n],['винрейт',Math.round(D.wr)+'%'],['K/D',D.kd.toFixed(2)],['ADR',D.adr.toFixed(1)],['пик Premier',D.Sr?Math.round(D.Sr.peak.v).toLocaleString('ru-RU'):'—'],['карта года',D.maps[0]?D.maps[0].m:'—'],
      ['лучший месяц',D.bestWr?MN[D.bestWr.i]:'—'],['Premier сейчас',D.curPrem?D.curPrem.toLocaleString('ru-RU'):'—']].forEach(([l,v],i)=>{const x=72+(i%2)*470,y=560+Math.floor(i/2)*260;c.fillStyle='#ffffff12';c.fillRect(x,y-130,440,220);big(c,v,x+30,y,74,{max:380});T(c,l,x+30,y+50,32,{c:s,w:400})});
-    T(c,'Сделано в «Анализаторе» · CS2 stats',72,1680,34,{c:s,w:400});});
+    T(c,'CS2 · Valve · итоги '+YR,72,1680,34,{c:s,w:400});});
+  mk(c=>personaSlide(c,6,D));
   return out;
 }
 $('#vwrapgo').onclick=async()=>{

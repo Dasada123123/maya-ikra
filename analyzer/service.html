@@ -82,7 +82,7 @@ input,select{height:46px;border-radius:12px;border:1px solid var(--line);backgro
   .per{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   .per button{height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:14px;cursor:pointer}
   .per button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-  .per input{height:38px;font-size:14px;width:150px}
+  .per input,.per select{height:38px;font-size:14px;width:150px;padding:0 10px}
   .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
   .tile{background:linear-gradient(160deg,color-mix(in srgb,var(--tc,var(--b)) 14%,var(--card)),var(--card) 70%);border:1px solid color-mix(in srgb,var(--tc,var(--b)) 28%,var(--line));border-radius:16px;padding:14px 16px;position:relative;overflow:hidden}
   .tile::after{content:"";position:absolute;right:-18px;top:-18px;width:56px;height:56px;border-radius:50%;background:color-mix(in srgb,var(--tc,var(--b)) 18%,transparent)}
@@ -338,19 +338,43 @@ $('#hb').innerHTML=`${ico(X,true)}<div style="position:relative;z-index:1;flex:1
 const tile=(v,l)=>`<div class="tile"><b title="${esc(v)}">${esc(v)}</b><span>${l}</span></div>`;
 const bars=(rows,fmt)=>{const mx=Math.max(...rows.map(r=>r[1]),1);return`<div class="bars">${rows.map(r=>`<div class="br"><span>${esc(r[0])}</span><b>${esc(fmt(r[1],r))}</b><div class="t"><i style="width:${r[1]/mx*100}%"></i></div></div>`).join('')||'<p class="mut">Нет данных.</p>'}</div>`};
 const mchart=(vals,labels,hi,sl)=>{const mx=Math.max(...vals,1);return`<div class="mchart">${vals.map((v,i)=>`<div title="${esc(labels[i])}: ${esc(v)}"><i class="${v?'':'z'}" style="height:${Math.max(v/mx*100,v?4:2)}%;${i===hi?'background:color-mix(in srgb,var(--b) 70%,#000)':''}"></i><span>${sl?sl[i]:(MS[i]??'')}</span></div>`).join('')}</div>`};
-const yearBlock=(items,note)=>`<section class="year"><h2>Итоги ${YR} года<span class="badge-p">PREMIUM · сейчас бесплатно</span></h2>
+const yearBlock=(items,note)=>`<section class="year"><h2>${perTitle()}<span class="badge-p">PREMIUM · сейчас бесплатно</span></h2>
   <div class="yg">${items.filter(Boolean).map(x=>`<div class="yc"><i class="ti ${x.i}" aria-hidden="true"></i><small>${esc(x.t)}</small><b>${esc(x.v)}</b>${x.s?`<span>${esc(x.s)}</span>`:''}</div>`).join('')}</div>
-  <p class="small" style="opacity:.85;margin:12px 0 0">${note||'Итоги считаются за '+YR+' год.'}</p>${STORY?'<button type="button" class="sbtn" id="storygo"><i class="ti ti-photo" aria-hidden="true"></i>Итоги года в картинках</button>':''}</section>`;
+  <p class="small" style="opacity:.85;margin:12px 0 0">${note||'Итоги считаются за выбранный период: '+perLabel()+'.'}</p>${STORY?'<button type="button" class="sbtn" id="storygo"><i class="ti ti-photo" aria-hidden="true"></i>Итоги в картинках</button>':''}</section>`;
 let STORY=null;
 // период
+// ===== период: 7 дней, 2 недели, 30 дней, 3 месяца, год, 12 месяцев, всё время, конкретный месяц, свои даты
 let PER={k:'year'};
 function perRange(){const now=new Date();if(PER.k==='year')return[new Date(YR,0,1).getTime(),now.getTime()+864e5];if(PER.k==='all')return[0,Infinity];
-  if(PER.k==='custom')return[PER.from,PER.to];const d=+PER.k;return[now.getTime()-d*864e5,now.getTime()+864e5]}
-const perHTML=()=>`<div class="per" id="per">${[['year','Этот год'],['30','30 дней'],['90','3 месяца'],['365','12 месяцев'],['all','Всё время']].map(([k,l])=>`<button type="button" data-k="${k}" class="${PER.k===k?'on':''}">${l}</button>`).join('')}
-  <input type="date" id="pf" aria-label="С даты"><input type="date" id="pt" aria-label="По дату"></div>`;
+  if(PER.k==='custom')return[PER.from,PER.to];
+  if(String(PER.k).startsWith('m:')){const[y,m]=PER.k.slice(2).split('-').map(Number);return[new Date(y,m-1,1).getTime(),new Date(y,m,1).getTime()-1]}
+  const d=+PER.k;return[now.getTime()-d*864e5,now.getTime()+864e5]}
+const fmtD=t=>{const d=new Date(t);return`${pad(d.getDate())}.${pad(d.getMonth()+1)}.${String(d.getFullYear()).slice(2)}`};
+function perLabel(){const k=String(PER.k);if(k==='year')return YR+' год';if(k==='all')return'всё время';if(k==='custom')return fmtD(PER.from)+' — '+fmtD(PER.to);
+  if(k.startsWith('m:')){const[y,m]=k.slice(2).split('-').map(Number);return MN[m-1].toLowerCase()+' '+y}
+  return{'7':'7 дней','14':'2 недели','30':'30 дней','90':'3 месяца','180':'полгода','365':'12 месяцев'}[k]||k+' дней'}
+const perTitle=()=>PER.k==='year'?`Итоги ${YR} года`:PER.k==='all'?'Итоги за всё время':'Итоги за '+perLabel();
+const SH=()=>{const k=String(PER.k);if(k==='year')return'Твой '+YR;if(k==='all')return'Всё время';if(k.startsWith('m:'))return'Твой '+perLabel();
+  return{'7':'Твоя неделя','14':'Твои 2 недели','30':'Твой месяц','90':'Твои 3 месяца','180':'Твоё полугодие','365':'Твои 12 месяцев'}[k]||'Твой период'};
+const perHTML=()=>{const now=new Date(),opts=[];for(let i=0;i<24;i++){const d=new Date(now.getFullYear(),now.getMonth()-i,1);opts.push([`m:${d.getFullYear()}-${pad(d.getMonth()+1)}`,MN[d.getMonth()]+' '+d.getFullYear()])}
+  return`<div class="per" id="per">${[['7','7 дней'],['14','2 недели'],['30','30 дней'],['90','3 месяца'],['180','Полгода'],['year','Этот год'],['365','12 месяцев'],['all','Всё время']].map(([k,l])=>`<button type="button" data-k="${k}" class="${PER.k===k?'on':''}">${l}</button>`).join('')}
+  <select id="pm" aria-label="Месяц"><option value="">Месяц…</option>${opts.map(([v,l])=>`<option value="${v}" ${PER.k===v?'selected':''}>${l}</option>`).join('')}</select>
+  <input type="date" id="pf" aria-label="С даты" value="${PER.k==='custom'?ymd(new Date(PER.from)):''}"><input type="date" id="pt" aria-label="По дату" value="${PER.k==='custom'?ymd(new Date(PER.to)):''}"></div>
+  <p class="small mut" style="margin:-6px 0 0">Период: <b style="color:var(--ink)">${esc(perLabel())}</b> — все цифры, графики и итоги ниже считаются за него.</p>`};
 function bindPer(cb){$('#per').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;PER={k:b.dataset.k};cb()});
+  $('#pm').onchange=e=>{if(e.target.value){PER={k:e.target.value};cb()}};
   const ch=()=>{const f=$('#pf').value,t=$('#pt').value;if(f&&t){PER={k:'custom',from:new Date(f+'T00:00:00').getTime(),to:new Date(t+'T23:59:59').getTime()};cb()}};
   $('#pf').onchange=ch;$('#pt').onchange=ch;}
+// корзины для графиков: короткий период — по дням, длинный — по месяцам
+function BK(from,to,first){const lo=Math.max(from,first||from),hi=Math.min(to,Date.now());const days=Math.max(1,Math.ceil((hi-lo)/864e5));
+  if(days<=45){const st=new Date(new Date(lo).toDateString()).getTime(),n=Math.max(1,Math.round((new Date(new Date(hi).toDateString()).getTime()-st)/864e5)+1);
+    return{unit:'day',n,idx:t=>Math.floor((t-st)/864e5),name:i=>dd(st+i*864e5),short:i=>{const d=new Date(st+i*864e5);return n<=16||d.getDay()===1?String(d.getDate()):''}}}
+  const s=new Date(lo),e=new Date(hi),n=(e.getFullYear()-s.getFullYear())*12+e.getMonth()-s.getMonth()+1,y=s.getFullYear(),m=s.getMonth();
+  return{unit:'month',n,idx:t=>{const d=new Date(t);return(d.getFullYear()-y)*12+d.getMonth()-m},name:i=>{const d=new Date(y,m+i,1);return MN[d.getMonth()]+(n>12||d.getFullYear()!==YR?' '+d.getFullYear():'')},
+    short:i=>{const d=new Date(y,m+i,1);return n<=14?MS[d.getMonth()]:(d.getMonth()===0||i===0?MS[d.getMonth()]+String(d.getFullYear()).slice(2):'')}}}
+const fillB=(B,list,gt,gv)=>{const a=new Array(B.n).fill(0);list.forEach(o=>{const i=B.idx(gt(o));if(i>=0&&i<B.n)a[i]+=gv(o)});return a};
+const chartB=(B,vals,hi)=>mchart(vals,vals.map((_,i)=>B.name(i)),hi,vals.map((_,i)=>B.short(i)));
+const per1=B=>B.unit==='day'?'день':'месяц',perBy=B=>B.unit==='day'?'по дням':'по месяцам';
 function dropZone(id,accept,onFile){const z=$(id),inp=z.querySelector('input');z.onclick=e=>{if(e.target!==inp)inp.click()};
   z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add('on')});z.addEventListener('dragleave',()=>z.classList.remove('on'));
   z.addEventListener('drop',e=>{e.preventDefault();z.classList.remove('on');if(e.dataTransfer.files[0])onFile(e.dataTransfer.files[0])});
@@ -359,7 +383,7 @@ const err=t=>{$('#err').textContent=t};
 
 
 // ====== КАРТИНКИ ИТОГОВ (истории 1080×1920) ======
-const CW=1080,CH=1920;
+const CW=1080,CH=1920;let DEMO_STORY=false;
 const hex=c=>{c=c.replace('#','');if(c.length===3)c=c.split('').map(x=>x+x).join('');return[0,2,4].map(i=>parseInt(c.slice(i,i+2),16))};
 const mix=(a,b,t)=>{const A=hex(a),B=hex(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 const lum=c=>{const[r,g,b]=hex(c);return(0.299*r+0.587*g+0.114*b)/255};
@@ -375,9 +399,10 @@ function bgFrame(c,i,n,title){
   c.save();c.globalAlpha=.12;c.fillStyle='#fff';c.beginPath();c.arc(CW-120,260,360,0,7);c.fill();c.beginPath();c.arc(80,CH-200,300,0,7);c.fill();
   c.globalAlpha=.07;for(let k=0;k<26;k++){c.beginPath();c.arc((k*397)%CW,(k*613)%CH,6+(k%4)*4,0,7);c.fill()}c.restore();
   for(let k=0;k<n;k++){c.fillStyle=k<=i?'#fff':'#ffffff40';c.fillRect(72+k*((CW-144)/n)+4,46,(CW-144)/n-8,6)}
-  plaque(c,72,86,80);T(c,'ИТОГИ '+YR,172,124,30,{});T(c,X.name,172,162,26,{c:'#ffffffcc',w:500,max:560});
+  plaque(c,72,86,80);T(c,'ИТОГИ · '+perLabel().toUpperCase(),172,124,30,{max:600});T(c,X.name,172,162,26,{c:'#ffffffcc',w:500,max:560});
   T(c,title,72,340,82,{max:CW-144});
-  T(c,X.name+' · итоги '+YR,72,CH-70,26,{c:'#ffffffaa',w:500,max:CW-144});
+  if(DEMO_STORY){c.fillStyle='#ffffff';c.beginPath();c.roundRect(CW-292,96,220,64,32);c.fill();T(c,'ПРИМЕР',CW-182,140,30,{a:'center',c:mix(X.color,'#000',.4)})}
+  T(c,X.name+(DEMO_STORY?' · пример, данные выдуманы':' · итоги · '+perLabel()),72,CH-70,26,{c:'#ffffffaa',w:500,max:CW-144});
 }
 const box=(c,x,y,w,hh,a)=>{c.fillStyle=a||'#ffffff1c';c.beginPath();c.roundRect(x,y,w,hh,28);c.fill()};
 const SL={
@@ -395,6 +420,22 @@ const SL={
   grid(c,s){(s.cells||[]).slice(0,8).forEach(([l,v],k)=>{const x=72+(k%2)*470,y=420+Math.floor(k/2)*270;box(c,x,y,440,240);T(c,v,x+30,y+130,String(v).length>9?50:72,{max:380});T(c,l,x+30,y+190,30,{c:'#ffffffcc',w:500,max:380})});
     if(s.foot)T(c,s.foot,72,1560,40,{max:CW-144})}
 };
+SL.persona=(c,s)=>{T(c,'ТЫ —',CW/2,560,54,{a:'center',c:'#ffffffcc'});
+  const words=String(s.name).split(' ');let lines=[''],z=128;c.font=FNT(z);words.forEach(w=>{const t=(lines[lines.length-1]+' '+w).trim();if(c.measureText(t).width>CW-160&&lines[lines.length-1])lines.push(w);else lines[lines.length-1]=t});
+  if(lines.length>3)z=96;lines.slice(0,3).forEach((l,k)=>T(c,l,CW/2,740+k*(z+20),z,{a:'center',max:CW-120}));
+  const y=740+Math.min(3,lines.length)*(z+20)+40;T(c,s.why||'',CW/2,y,36,{a:'center',c:'#ffffffdd',w:500,max:CW-160});
+  (s.badges||[]).slice(0,4).forEach((b,k)=>{const yy=y+120+k*130;box(c,140,yy,CW-280,100,'#ffffff24');T(c,b,CW/2,yy+64,40,{a:'center',max:CW-340})})};
+// ====== ЗВАНИЯ («Ты — …») ======
+const PR_ITEM=[[/мебел|диван|шкаф|кроват|стол|стул|матрас|комод/i,'Мебельщик'],[/одежд|кроссов|обув|футболк|плать|джинс|куртк|худи|пальто/i,'Икона стиля'],
+  [/космет|парфюм|духи|крем|помад|тушь|уход|шампун|сыворот/i,'Бьюти-эксперт'],[/наушник|телефон|смартфон|ноутбук|зарядк|планшет|электрон|гаджет|телевизор/i,'Техноман'],
+  [/книг/i,'Книжный червь'],[/игрушк|детск|подгузник|коляск/i,'Родитель года'],[/корм|кот|кош|собак|зоо|лоток/i,'Лучший друг питомцев'],
+  [/пицц/i,'Пицца-маньяк'],[/суш|ролл/i,'Суши-мастер'],[/бургер/i,'Бургер-барон'],[/кофе|латте|капучино|круассан/i,'Кофеман'],[/шаурм|шаверм/i,'Шаурма-эксперт'],
+  [/сырник|завтрак|каша|омлет/i,'Чемпион завтраков'],[/молок|хлеб|банан|яйц|продукт/i,'Мастер закупок'],[/отел|гостиниц|хостел/i,'Отельный эксперт']];
+const PR_SVC={'РЖД':'Человек-поезд','Туту':'Человек-поезд','Aviasales':'Небожитель','Яндекс Путешествия':'Путешественник года','Островок':'Отельный эксперт','Суточно.ру':'Квартирный кочевник',
+  'Lamoda':'Икона стиля','Яндекс Лавка':'Человек-холодильник','Додо Пицца':'Пицца-маньяк'};
+const SVC_IN={'Золотое Яблоко':'по Золотому Яблоку'};
+const tierOf=s=>s>=150000?'Мастер спорта':s>=50000?'КМС':s>=15000?'Перворазрядник':s>=3000?'Разрядник':'Новичок';
+function itemPersona(texts){for(const t of texts){if(!t)continue;for(const[re,n]of PR_ITEM)if(re.test(t))return n}return''}
 function renderStory(specs){return specs.filter(Boolean).map((s,i,arr)=>{const cv=document.createElement('canvas');cv.width=CW;cv.height=CH;const c=cv.getContext('2d');bgFrame(c,i,arr.length,s.title);SL[s.type](c,s);return cv.toDataURL('image/png')})}
 let WS=[],WI=0;
 function wvShow(i){WI=Math.max(0,Math.min(WS.length-1,i));$('#wvimg').src=WS[WI];$('#wvpr').innerHTML=WS.map((_,k)=>`<i class="${k<=WI?'on':''}"></i>`).join('');$('#wvmsg').textContent=`${WI+1} из ${WS.length}`}
@@ -407,7 +448,7 @@ $('#wva').onclick=async()=>{for(let k=0;k<WS.length;k++){dl(WS[k],fname(k));awai
 $('#wvs').onclick=async()=>{try{const b=await (await fetch(WS[WI])).blob(),f=new File([b],fname(WI),{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else $('#wvmsg').textContent='Здесь «Поделиться» недоступно — скачай картинку.'}catch(e){}};
 {let sx=null;const st=document.querySelector('#wv .st');st.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});st.addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>40)wvShow(WI+(dx<0?1:-1));sx=null},{passive:true})}
 document.addEventListener('keydown',e=>{if($('#wv').style.display!=='flex')return;if(e.key==='Escape')$('#wvx').click();if(e.key==='ArrowRight')wvShow(WI+1);if(e.key==='ArrowLeft')wvShow(WI-1)});
-document.addEventListener('click',async e=>{if(!e.target.closest('#storygo')||!STORY)return;try{await document.fonts.load('700 80px Unbounded')}catch(x){}
+document.addEventListener('click',async e=>{if(!e.target.closest('#storygo')||!STORY)return;DEMO_STORY=!X.eng;try{await document.fonts.load('700 80px Unbounded')}catch(x){}
   WS=renderStory(STORY());$('#wv').style.display='flex';document.body.style.overflow='hidden';wvShow(0)});
 const pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
 
@@ -455,7 +496,7 @@ E.dota=()=>{
     const L=ms.map(m=>({...m,t:m.start_time*1000,win:(m.player_slot<128)===m.radiant_win})).filter(m=>m.t>=from&&m.t<=to).sort((a,b)=>a.t-b.t);
     const n=L.length,w=L.filter(m=>m.win).length,S=f=>L.reduce((a,m)=>a+(f(m)||0),0),K=S(m=>m.kills),D=S(m=>m.deaths),A=S(m=>m.assists);
     const hrs=S(m=>m.duration)/3600;
-    const mo=new Array(12).fill(0);L.forEach(m=>mo[new Date(m.t).getMonth()]++);
+    const B=BK(from,to,L[0]?L[0].t:from),mo=fillB(B,L,m=>m.t,()=>1);
     const hm=new Map();L.forEach(m=>{const h=HER[m.hero_id]||('Герой '+m.hero_id);if(!hm.has(h))hm.set(h,{h,n:0,w:0,k:0});const o=hm.get(h);o.n++;if(m.win)o.w++;o.k+=m.kills});
     const heroes=[...hm.values()].sort((a,b)=>b.n-a.n),bestHero=heroes.filter(x=>x.n>=3).sort((a,b)=>b.w/b.n-a.w/a.n)[0];
     const pe=(peers||[]).filter(p=>p.with_games>0).sort((a,b)=>b.with_games-a.with_games),bestMate=pe.filter(p=>p.with_games>=3).sort((a,b)=>b.with_win/b.with_games-a.with_win/a.with_games)[0];
@@ -465,30 +506,34 @@ E.dota=()=>{
     const bestDay=[...dm.values()].filter(x=>x.n>=2).sort((a,b)=>(b.w*2-b.n)-(a.w*2-a.n))[0];
     const am=mo.indexOf(Math.max(...mo));
     const p=P.profile;
-    const kda=((K+A)/Math.max(1,D)).toFixed(2);
+    const kda=((K+A)/Math.max(1,D)).toFixed(2),hShare=heroes[0]?heroes[0].n/Math.max(1,n):0;
+    const dp={name:hShare>0.25&&heroes[0]?heroes[0].h+'-мейнер':+kda>=4?'Бессмертный':n&&D/n>=9?'Камикадзе':n&&w/n>=0.56?'Машина побед':hrs>=300?'Житель Дотки':'Искатель ММР',
+      why:heroes[0]?`${heroes[0].h}: ${heroes[0].n} матчей · ${pct(heroes[0].w,heroes[0].n)} побед`:`${n} матчей за ${perLabel()}`,
+      badges:[+kda>=4?'KDA '+kda:'',n&&w/n>=0.56?'Винрейт '+pct(w,n):'',bs>=6?'Серия: '+bs+' побед':'',hrs>=200?nf(hrs)+' часов в игре':'',bestMate?'В пати: '+(bestMate.personaname||'друг'):''].filter(Boolean)};
     STORY=()=>[
-      {type:'cover',title:`Твой ${YR} в Dota 2`,kicker:'сыграно матчей',big:String(n),stats:[[w,'побед'],[pct(w,n),'винрейт'],[nf(hrs)+' ч','в игре'],[kda,'KDA']],foot:'Звание: '+medal(P.rank_tier)},
+      {type:'cover',title:`${SH()} в Dota 2`,kicker:'сыграно матчей',big:String(n),stats:[[w,'побед'],[pct(w,n),'винрейт'],[nf(hrs)+' ч','в игре'],[kda,'KDA']],foot:'Звание: '+medal(P.rank_tier)},
+      {type:'persona',title:'Твоё звание',name:dp.name,why:dp.why,badges:dp.badges},
       pe.length&&{type:'list',title:'Твоя пати',sub:'С кем играл чаще всего',items:pe.slice(0,3).map(q=>({name:q.personaname||'ID '+q.account_id,sub:`${q.with_games} матчей вместе · ${pct(q.with_win,q.with_games)} побед`,bar:q.with_games/pe[0].with_games})),note:bestMate?['Лучший тиммейт по винрейту',`${bestMate.personaname||'ID '+bestMate.account_id} · ${pct(bestMate.with_win,bestMate.with_games)}`]:null},
       heroes.length&&{type:'list',title:'Твои герои',sub:'На ком играл больше всего',items:heroes.slice(0,5).map(x=>({name:x.h,sub:`${x.n} матчей · ${pct(x.w,x.n)} побед`,bar:x.n/heroes[0].n})),note:bestHero?['Лучший винрейт',`${bestHero.h} · ${pct(bestHero.w,bestHero.n)}`]:null},
       top.length&&{type:'facts',title:'Лучшие матчи',cards:top.map((m,k)=>({l:`#${k+1} · ${HER[m.hero_id]||''} · ${dd(m.t)}`,v:`${m.kills}/${m.deaths}/${m.assists}`,s:m.win?'победа':'поражение'}))},
-      {type:'chart',title:'Когда ты играл',sub:'Матчи по месяцам',vals:mo,labels:MS,hi:am,stats:[[MN[am],'самый активный месяц',mo[am]+' матчей'],[bs+' подряд','лучшая серия побед'],[bestDay?dd(bestDay.t):'—','лучший день',bestDay?`${bestDay.w} побед из ${bestDay.n}`:''],[nf(hrs/2),'фильмов за это время','если фильм — 2 часа']]},
-      {type:'grid',title:`${p.personaname}: ${YR}`,cells:[['матчей',n],['винрейт',pct(w,n)],['KDA',kda],['часов в игре',nf(hrs)],['любимый герой',heroes[0]?heroes[0].h:'—'],['тиммейт года',pe[0]?(pe[0].personaname||'ID'):'—'],['звание',medal(P.rank_tier)],['серия побед',bs]]}];
+      {type:'chart',title:'Когда ты играл',sub:'Матчи '+perBy(B),vals:mo,labels:mo.map((_,i)=>B.short(i)),hi:am,stats:[[B.name(am),'самый активный '+per1(B),mo[am]+' матчей'],[bs+' подряд','лучшая серия побед'],[bestDay?dd(bestDay.t):'—','лучший день',bestDay?`${bestDay.w} побед из ${bestDay.n}`:''],[nf(hrs/2),'фильмов за это время','если фильм — 2 часа']]},
+      {type:'grid',title:`${p.personaname}: ${perLabel()}`,cells:[['матчей',n],['винрейт',pct(w,n)],['KDA',kda],['часов в игре',nf(hrs)],['любимый герой',heroes[0]?heroes[0].h:'—'],['тиммейт года',pe[0]?(pe[0].personaname||'ID'):'—'],['звание',medal(P.rank_tier)],['серия побед',bs]]}];
     $('#res').innerHTML=`<div class="card" style="display:flex;flex-wrap:wrap;gap:16px;align-items:center"><img src="${esc(p.avatarfull||'')}" alt="" style="width:72px;height:72px;border-radius:16px">
       <div style="flex:1 1 220px"><h2 style="margin:0">${esc(p.personaname)}</h2><div class="mut">Звание: <b style="color:var(--ink)">${esc(medal(P.rank_tier))}</b>${P.leaderboard_rank?' · место в рейтинге '+esc(P.leaderboard_rank):''} ·
       <a href="https://www.opendota.com/players/${esc(ID)}" target="_blank" rel="noopener" style="color:var(--b)">OpenDota</a></div></div></div>
       ${perHTML()}
       <div class="tiles">${tile(n,'матчей')}${tile(n?Math.round(w/n*100)+'%':'—','винрейт')}${tile(`${w}–${n-w}`,'победы–поражения')}${tile(n?((K+A)/Math.max(1,D)).toFixed(2):'—','KDA')}${tile(n?(K/n).toFixed(1):'—','убийств за матч')}${tile(nf(hrs)+' ч','в игре')}</div>
-      ${yearBlock([
+      ${yearBlock([n&&{i:'ti-award',t:'Ты —',v:dp.name,s:dp.why},
         bestMate&&{i:'ti-users',t:'Лучший тиммейт',v:bestMate.personaname||('ID '+bestMate.account_id),s:`${Math.round(bestMate.with_win/bestMate.with_games*100)}% побед за ${bestMate.with_games} матчей вместе`},
         pe[0]&&{i:'ti-user-heart',t:'Чаще всего играл с',v:pe[0].personaname||('ID '+pe[0].account_id),s:`${pe[0].with_games} матчей · ${pe[0].with_win} побед`},
         {i:'ti-medal',t:'Звание',v:medal(P.rank_tier),s:P.leaderboard_rank?'место в рейтинге '+P.leaderboard_rank:'текущее звание'},
         top[0]&&{i:'ti-flame',t:'Лучший матч',v:`${top[0].kills}/${top[0].deaths}/${top[0].assists}`,s:`${HER[top[0].hero_id]||''} · ${dd(top[0].t)} · ${top[0].win?'победа':'поражение'}`},
         heroes[0]&&{i:'ti-sword',t:'Любимый герой',v:heroes[0].h,s:`${heroes[0].n} матчей · ${Math.round(heroes[0].w/heroes[0].n*100)}% побед`},
         bestHero&&{i:'ti-trophy',t:'Лучший герой по винрейту',v:bestHero.h,s:`${Math.round(bestHero.w/bestHero.n*100)}% за ${bestHero.n} матчей`},
-        n&&{i:'ti-calendar-stats',t:'Самый активный месяц',v:MN[am],s:mo[am]+' матчей'},
+        n&&{i:'ti-calendar-stats',t:'Самый активный '+per1(B),v:B.name(am),s:mo[am]+' матчей'},
         {i:'ti-chevrons-up',t:'Серия побед',v:bs+' подряд'},
-        bestDay&&{i:'ti-sun',t:'Лучший день',v:dd(bestDay.t),s:`${bestDay.w} побед из ${bestDay.n}`}],'Итоги считаются за выбранный период. Картинки для сторис — скоро.')}
-      <div class="two"><div class="card"><h2>Матчи по месяцам</h2>${mchart(mo,MN,am)}</div><div class="card"><h2>Лучшие матчи</h2><table>${top.map(m=>`<tr><td>${esc(HER[m.hero_id]||'')}<br><span class="small mut">${dd(m.t)}</span></td><td class="n">${m.kills}/${m.deaths}/${m.assists}</td><td class="n ${m.win?'w':'l'}">${m.win?'W':'L'}</td></tr>`).join('')||'<tr><td class="mut">Нет матчей.</td></tr>'}</table></div></div>
+        bestDay&&{i:'ti-sun',t:'Лучший день',v:dd(bestDay.t),s:`${bestDay.w} побед из ${bestDay.n}`}],'')}
+      <div class="two"><div class="card"><h2>Матчи ${perBy(B)}</h2>${chartB(B,mo,am)}</div><div class="card"><h2>Лучшие матчи</h2><table>${top.map(m=>`<tr><td>${esc(HER[m.hero_id]||'')}<br><span class="small mut">${dd(m.t)}</span></td><td class="n">${m.kills}/${m.deaths}/${m.assists}</td><td class="n ${m.win?'w':'l'}">${m.win?'W':'L'}</td></tr>`).join('')||'<tr><td class="mut">Нет матчей.</td></tr>'}</table></div></div>
       <div class="two"><div class="card"><h2>Герои</h2><div class="scroll"><table><tr><th>Герой</th><th class="n">Матчей</th><th class="n">Винрейт</th><th class="n">Убийств</th></tr>${heroes.slice(0,12).map(x=>`<tr><td>${esc(x.h)}</td><td class="n">${x.n}</td><td class="n">${Math.round(x.w/x.n*100)}%</td><td class="n">${(x.k/x.n).toFixed(1)}</td></tr>`).join('')}</table></div></div>
         <div class="card"><h2>Тиммейты</h2><div class="scroll"><table><tr><th>Игрок</th><th class="n">Вместе</th><th class="n">Побед</th><th class="n">Винрейт</th></tr>${pe.slice(0,12).map(x=>`<tr><td>${esc(x.personaname||'ID '+x.account_id)}</td><td class="n">${x.with_games}</td><td class="n">${x.with_win}</td><td class="n">${Math.round(x.with_win/x.with_games*100)}%</td></tr>`).join('')||'<tr><td class="mut">Нет данных.</td></tr>'}</table></div></div></div>`;
     $('#res').style.display='grid';bindPer(()=>{err('Загружаю…');draw().then(()=>err('')).catch(x=>err(x.message))});
@@ -563,43 +608,43 @@ E.bank=()=>{
     onOps:(ops,meta)=>{OPS=ops;DEMO=meta.demo;if(!meta.demo&&!meta.saved)saveStmt(ops,meta.name);draw()}});
   let OPS=[],DEMO=false;
   function draw(){
-    const[from,to]=perRange(),now=new Date(),y0=new Date(YR,0,1).getTime();
+    const[from,to]=perRange(),now=new Date(),y0=from,PL=perLabel();
     const inP=OPS.filter(o=>o.t>=from&&o.t<=to),sp=o=>o.a<0?-o.a:0,S=(L,f)=>L.reduce((a,o)=>a+f(o),0);
-    const spAll=S(OPS,sp),spY=S(OPS.filter(o=>o.t>=y0),sp),spP=S(inP,sp),inc=S(inP,o=>o.a>0?o.a:0),cb=S(inP,o=>o.cb||0);
+    const spAll=S(OPS,sp),spY=S(OPS.filter(o=>o.t>=from&&o.t<=to),sp),spYear=S(OPS.filter(o=>o.t>=new Date(YR,0,1).getTime()),sp),spP=S(inP,sp),inc=S(inP,o=>o.a>0?o.a:0),cb=S(inP,o=>o.cb||0);
     const exp=inP.filter(o=>o.a<0),dayN=Math.max(1,Math.round((Math.min(to,Date.now())-Math.max(from,OPS[0]?OPS[0].t:from))/864e5));
     const cm=new Map();exp.forEach(o=>cm.set(o.cat,(cm.get(o.cat)||0)-o.a));const cats=[...cm].sort((a,b)=>b[1]-a[1]);
     const pm=new Map();exp.filter(o=>o.desc).forEach(o=>{const k=o.desc.slice(0,60);if(!pm.has(k))pm.set(k,{k,s:0,n:0});const x=pm.get(k);x.s-=o.a;x.n++});const places=[...pm.values()];
     const bySum=places.slice().sort((a,b)=>b.s-a.s).slice(0,8);
     const big=exp.slice().sort((a,b)=>a.a-b.a).slice(0,5);
-    const yr=OPS.filter(o=>o.t>=y0),mo=new Array(12).fill(0);yr.forEach(o=>{if(o.a<0)mo[new Date(o.t).getMonth()]-=o.a});const hm=mo.indexOf(Math.max(...mo));
+    const yr=OPS.filter(o=>o.t>=from&&o.t<=to),B=BK(from,to,OPS[0]?OPS[0].t:from),mo=fillB(B,yr.filter(o=>o.a<0),o=>o.t,o=>-o.a);const hm=mo.indexOf(Math.max(...mo));
     const ycm=new Map();yr.filter(o=>o.a<0).forEach(o=>ycm.set(o.cat,(ycm.get(o.cat)||0)-o.a));const ycat=[...ycm].sort((a,b)=>b[1]-a[1])[0];
     const ypm=new Map();yr.filter(o=>o.a<0&&o.desc).forEach(o=>ypm.set(o.desc,(ypm.get(o.desc)||0)+1));const yplace=[...ypm].sort((a,b)=>b[1]-a[1])[0];
     const ybig=yr.filter(o=>o.a<0).sort((a,b)=>a.a-b.a)[0];
-    const elapsed=Math.round((Math.min(now,new Date(YR,11,31))-y0)/864e5)+1,spentDays=new Set(yr.filter(o=>o.a<0).map(o=>ymd(new Date(o.t)))).size;
+    const elapsed=Math.max(1,Math.round((Math.min(to,Date.now())-Math.max(from,OPS[0]?OPS[0].t:from))/864e5)+1),spentDays=new Set(yr.filter(o=>o.a<0).map(o=>ymd(new Date(o.t)))).size;
     // сервисы в тратах
     const svc=ALL.filter(x=>x.kw).map(x=>{const re=new RegExp(x.kw,'i');const L=exp.filter(o=>re.test(o.desc+' '+o.cat));return{x,s:S(L,sp),n:L.length}}).filter(v=>v.n).sort((a,b)=>b.s-a.s);
     const yexp=yr.filter(o=>o.a<0),ycats=[...ycm].sort((a,b)=>b[1]-a[1]),ypS=new Map();yexp.filter(o=>o.desc).forEach(o=>{const k=o.desc.slice(0,40);if(!ypS.has(k))ypS.set(k,{k,s:0,n:0});const q=ypS.get(k);q.s-=o.a;q.n++});
-    const yplaces=[...ypS.values()].sort((a,b)=>b.s-a.s),past=mo.slice(0,(now.getFullYear()===YR?now.getMonth():11)+1),cheap=past.indexOf(Math.min(...past.filter(v=>v>0).concat([Infinity]))),cbY=S(yr,o=>o.cb||0),incY=S(yr,o=>o.a>0?o.a:0),fn=fun(spY||1);
+    const yplaces=[...ypS.values()].sort((a,b)=>b.s-a.s),past=mo,cheap=past.indexOf(Math.min(...past.filter(v=>v>0).concat([Infinity]))),cbY=S(yr,o=>o.cb||0),incY=S(yr,o=>o.a>0?o.a:0),fn=fun(spY||1);
     const ysvc=ALL.filter(x=>x.kw).map(x=>{const re=new RegExp(x.kw,'i');const L=yexp.filter(o=>re.test(o.desc+' '+o.cat));return{x,s:S(L,sp),n:L.length}}).filter(v=>v.n).sort((a,b)=>b.s-a.s);
-    STORY=()=>[
-      {type:'cover',title:`Твой ${YR} с «${X.name}»`,kicker:'потрачено за год',big:rub(spY),stats:[[nf(yexp.length),'покупок'],[rub(spY/elapsed),'в среднем в день'],[Math.max(0,elapsed-spentDays),'дней без трат'],cbY?[rub(cbY),'кэшбэк']:[rub(incY),'поступления']]},
-      ycats.length&&{type:'list',title:'Куда ушли деньги',sub:'Категории года',items:ycats.slice(0,5).map(([k,v])=>({name:k,sub:`${rub(v)} · ${pct(v,spY)}`,bar:v/ycats[0][1]}))},
+    STORY=null;const _bankStory=()=>[
+      {type:'cover',title:`${SH()} с «${X.name}»`,kicker:'потрачено за '+PL,big:rub(spY),stats:[[nf(yexp.length),'покупок'],[rub(spY/elapsed),'в среднем в день'],[Math.max(0,elapsed-spentDays),'дней без трат'],cbY?[rub(cbY),'кэшбэк']:[rub(incY),'поступления']]},
+      ycats.length&&{type:'list',title:'Куда ушли деньги',sub:'Категории за '+PL,items:ycats.slice(0,5).map(([k,v])=>({name:k,sub:`${rub(v)} · ${pct(v,spY)}`,bar:v/ycats[0][1]}))},
       yplaces.length&&{type:'list',title:'Твои места',sub:'Где оставил больше всего',items:yplaces.slice(0,5).map(q=>({name:q.k,sub:`${rub(q.s)} · ${rz(q.n)}`,bar:q.s/yplaces[0].s})),note:yplace?['Любимое место',`${yplace[0]} · ${rz(yplace[1])}`]:null},
-      {type:'chart',title:'Твой год по месяцам',sub:'Траты по месяцам',vals:mo.map(Math.round),labels:MS,hi:hm,stats:[[MN[hm],'самый дорогой месяц',rub(mo[hm])],[cheap>=0?MN[cheap]:'—','самый экономный',cheap>=0?rub(mo[cheap]):''],[ybig?rub(-ybig.a):'—','самая крупная покупка',ybig?(ybig.desc||ybig.cat).slice(0,28):''],[fn.v,fn.t.toLowerCase(),fn.s]]},
-      ysvc.length&&{type:'list',title:'Сервисы года',sub:'На что ушло больше всего',items:ysvc.slice(0,5).map(v=>({name:v.x.name,sub:`${rub(v.s)} · ${rz(v.n)}`,bar:v.s/ysvc[0].s}))},
-      {type:'grid',title:`Мой ${YR}`,cells:[['потрачено',rub(spY)],['покупок',nf(yexp.length)],['категория года',ycat?ycat[0]:'—'],['место года',yplace?yplace[0]:'—'],['дорогой месяц',MN[hm]],['крупная покупка',ybig?rub(-ybig.a):'—'],['дней без трат',Math.max(0,elapsed-spentDays)],[cbY?'кэшбэк':'в день',cbY?rub(cbY):rub(spY/elapsed)]]}];
+      {type:'chart',title:'Траты '+perBy(B),sub:'Период: '+PL,vals:mo.map(Math.round),labels:mo.map((_,i)=>B.short(i)),hi:hm,stats:[[B.name(hm),'самый дорогой '+per1(B),rub(mo[hm])],[cheap>=0?B.name(cheap):'—','самый экономный',cheap>=0?rub(mo[cheap]):''],[ybig?rub(-ybig.a):'—','самая крупная покупка',ybig?(ybig.desc||ybig.cat).slice(0,28):''],[fn.v,fn.t.toLowerCase(),fn.s]]},
+      ysvc.length&&{type:'list',title:'Сервисы периода',sub:'На что ушло больше всего',items:ysvc.slice(0,5).map(v=>({name:v.x.name,sub:`${rub(v.s)} · ${rz(v.n)}`,bar:v.s/ysvc[0].s}))},
+      {type:'grid',title:`${SH()}`,cells:[['потрачено',rub(spY)],['покупок',nf(yexp.length)],['главная категория',ycat?ycat[0]:'—'],['главное место',yplace?yplace[0]:'—'],['дорогой '+per1(B),B.name(hm)],['крупная покупка',ybig?rub(-ybig.a):'—'],['дней без трат',Math.max(0,elapsed-spentDays)],[cbY?'кэшбэк':'в день',cbY?rub(cbY):rub(spY/elapsed)]]}];
     $('#res').innerHTML=`${DEMO?'<p class="small mut" style="margin:0">Это пример на выдуманных данных. Загрузи свою выписку, чтобы увидеть свои траты.</p>':''}${perHTML()}
-      <div class="tiles">${tile(rub(spAll),'траты за всё время')}${tile(rub(spY),'траты за '+YR+' год')}${tile(rub(spP),'траты за период')}${tile(rub(inc),'поступления за период')}${tile(rub(spP/dayN),'в среднем в день')}${tile(exp.length,'покупок за период')}${cb?tile(rub(cb),'кэшбэк за период'):''}</div>
-      ${yearBlock([{i:'ti-wallet',t:'Траты за год',v:rub(spY),s:`за всё время в выписке ${rub(spAll)}`},
+      <div class="tiles">${tile(rub(spP),'траты за '+PL)}${tile(rub(spYear),'траты за '+YR+' год')}${tile(rub(spAll),'траты за всё время')}${tile(rub(inc),'поступления за период')}${tile(rub(spP/dayN),'в среднем в день')}${tile(exp.length,'покупок за период')}${cb?tile(rub(cb),'кэшбэк за период'):''}</div>
+      ${yearBlock([{i:'ti-wallet',t:'Траты за '+PL,v:rub(spY),s:`за всё время в выписке ${rub(spAll)}`},
         ycat&&{i:'ti-category',t:'Самая затратная категория',v:ycat[0],s:rub(ycat[1])},
         yplace&&{i:'ti-map-pin',t:'Любимое место покупок',v:yplace[0],s:rz(yplace[1])},
-        spY&&{i:'ti-calendar-dollar',t:'Самый дорогой месяц',v:MN[hm],s:rub(mo[hm])},
+        spY&&{i:'ti-calendar-dollar',t:'Самый дорогой '+per1(B),v:B.name(hm),s:rub(mo[hm])},
         ybig&&{i:'ti-receipt',t:'Самая крупная покупка',v:rub(-ybig.a),s:`${ybig.desc||ybig.cat} · ${dd(ybig.t)}`},
-        {i:'ti-mood-smile',t:'Дней без трат',v:Math.max(0,elapsed-spentDays),s:`из ${elapsed} дней года`},
-        cb&&{i:'ti-coins',t:'Кэшбэк за год',v:rub(S(yr,o=>o.cb||0))},
+        {i:'ti-mood-smile',t:'Дней без трат',v:Math.max(0,elapsed-spentDays),s:`из ${elapsed} дней периода`},
+        cb&&{i:'ti-coins',t:'Кэшбэк за '+PL,v:rub(S(yr,o=>o.cb||0))},
         spY&&fun(spY)])}
       ${svc.length?`<div class="card"><h2>Сервисы в твоих тратах</h2><p class="mut small" style="margin:-6px 0 12px">Нажми на сервис — откроется его анализ по этой выписке.</p><div class="svcs">${svc.slice(0,16).map(v=>`<a class="svi" href="${url(v.x)}" style="--c:${v.x.color}">${ico(v.x)}<span><b>${esc(v.x.name)}</b><span class="small mut">${rub(v.s)} · ${rz(v.n)}</span></span></a>`).join('')}</div></div>`:''}
-      <div class="two"><div class="card"><h2>Траты по месяцам ${YR}</h2>${mchart(mo.map(Math.round),MN,hm)}</div><div class="card"><h2>Категории</h2>${bars(cats.slice(0,10),v=>rub(v))}</div></div>
+      <div class="two"><div class="card"><h2>Траты ${perBy(B)}</h2>${chartB(B,mo.map(Math.round),hm)}</div><div class="card"><h2>Категории</h2>${bars(cats.slice(0,10),v=>rub(v))}</div></div>
       <div class="two"><div class="card"><h2>Где тратишь больше всего</h2>${bars(bySum.map(x=>[x.k,x.s,x.n]),(v,r)=>rub(v)+' · '+rz(r[2]))}</div>
         <div class="card"><h2>Самые крупные покупки</h2><table>${big.map(o=>`<tr><td>${esc(o.desc||o.cat)}<br><span class="small mut">${dd(o.t)} · ${esc(o.cat)}</span></td><td class="n"><b>${rub(-o.a)}</b></td></tr>`).join('')||'<tr><td class="mut">Нет трат.</td></tr>'}</table></div></div>`;
     $('#res').style.display='grid';bindPer(draw);
@@ -634,43 +679,52 @@ E.orders=()=>{
       rows.push([dstr(t),'-'+Math.round((isTaxi?380:base)*(0.4+r()*1.4)),X.name,it]);if(r()<0.04)rows.push([dstr(t+864e5),String(Math.round(base*0.6)),X.name,'Возврат: '+it])}}
     return rows}
   function draw(){
-    const[from,to]=perRange(),y0=new Date(YR,0,1).getTime(),now=new Date();
+    const[from,to]=perRange(),y0=from,now=new Date(),PL=perLabel();
     const ord=ALLOPS.filter(o=>o.a<0).map(o=>({...o,s:-o.a})),ret=ALLOPS.filter(o=>o.a>0);
-    const inP=ord.filter(o=>o.t>=from&&o.t<=to),Y=ord.filter(o=>o.t>=y0),S=L=>L.reduce((a,o)=>a+o.s,0);
+    const inP=ord.filter(o=>o.t>=from&&o.t<=to),Y=inP,S=L=>L.reduce((a,o)=>a+o.s,0);
     const sAll=S(ord),sY=S(Y),sP=S(inP),avg=inP.length?sP/inP.length:0,retP=ret.filter(o=>o.t>=from&&o.t<=to).reduce((a,o)=>a+o.a,0);
     const top=inP.slice().sort((a,b)=>b.s-a.s).slice(0,5),ytop=Y.slice().sort((a,b)=>b.s-a.s)[0];
     const keyOf=o=>MODE==='stmt'&&!DEMO?'':(o.desc&&!re.test(o.desc))?o.desc:(o.cat&&o.cat!=='Без категории'&&!re.test(o.cat)?o.cat:'');
     const fm=new Map();inP.forEach(o=>{const k=keyOf(o);if(k)fm.set(k,(fm.get(k)||0)+1)});const favs=[...fm].sort((a,b)=>b[1]-a[1]);
     const yfm=new Map();Y.forEach(o=>{const k=keyOf(o);if(k)yfm.set(k,(yfm.get(k)||0)+1)});const yfav=[...yfm].sort((a,b)=>b[1]-a[1])[0];
-    const mo=new Array(12).fill(0),mc=new Array(12).fill(0);Y.forEach(o=>{const m=new Date(o.t).getMonth();mo[m]+=o.s;mc[m]++});const hm=mc.indexOf(Math.max(...mc));
+    const B=BK(from,to,ord[0]?ord[0].t:from),mo=fillB(B,Y,o=>o.t,o=>o.s),mc=fillB(B,Y,o=>o.t,()=>1);const hm=mc.indexOf(Math.max(...mc));
     const wd=new Array(7).fill(0),hr=new Array(24).fill(0);inP.forEach(o=>{const d=new Date(o.t);wd[(d.getDay()+6)%7]++;hr[d.getHours()]++});
     const hasTime=inP.some(o=>{const d=new Date(o.t);return d.getHours()||d.getMinutes()});
     const yh=new Array(24).fill(0);Y.forEach(o=>yh[new Date(o.t).getHours()]++);const yhh=yh.indexOf(Math.max(...yh));
     const yw=new Array(7).fill(0);Y.forEach(o=>yw[(new Date(o.t).getDay()+6)%7]++);const WD=['понедельникам','вторникам','средам','четвергам','пятницам','субботам','воскресеньям'],WS=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
     const days=[...new Set(Y.map(o=>ymd(new Date(o.t))))].sort();let gap={n:0},sk=0,bs=0,pv=null;
     days.forEach(d=>{const t=new Date(d).getTime();if(pv!=null){const g=Math.round((t-pv)/864e5)-1;if(g>gap.n)gap={n:g,from:pv+864e5,to:t-864e5};sk=g===0?sk+1:1}else sk=1;bs=Math.max(bs,sk);pv=t});
-    const elapsed=Math.round((Math.min(now,new Date(YR,11,31))-y0)/864e5)+1;
+    const elapsed=Math.max(1,Math.round((Math.min(to,Date.now())-Math.max(from,ord[0]?ord[0].t:from))/864e5)+1);
     const first=ord[0];
+    const big1=Y.slice().sort((a,b)=>b.s-a.s)[0],bigTxt=big1?keyOf(big1):'';
+    const ip=itemPersona([bigTxt,yfav&&yfav[0],...[...yfm].sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0])]);
+    const tierT=`${tierOf(sY)} ${SVC_IN[X.name]||'по «'+X.name+'»'}`;
+    const night=Y.length?Y.filter(o=>{const hh=new Date(o.t).getHours();return hh>=22||hh<5}).length/Y.length:0;
+    const isTaxiRides=isTaxi&&Y.length>=50;
+    const persona={name:ip||PR_SVC[X.name]||(isTaxi?(isTaxiRides?'Такси-магнат':'Пассажир года'):tierT),
+      why:ip&&big1?`самая крупная сумма — «${bigTxt}»: ${rub(big1.s)}`:`${rub(sY)} и ${nf(Y.length)} ${F.many} за ${PL}`,
+      badges:[ip||PR_SVC[X.name]||isTaxi?tierT:'',hasTime&&night>0.3?(X.cat.id==='food'?'Ночной дожор':'Ночной шопоголик'):'',Y.length&&yw[5]+yw[6]>Y.length*0.45?'Живёт выходными':'',ytop?'Рекорд: '+rub(ytop.s):''].filter(Boolean)};
     const fn=fun(sY||1),yfavs=[...yfm].sort((a,b)=>b[1]-a[1]),freq=Y.length?Math.max(1,Math.round(elapsed/Y.length)):0,Cap=s=>s[0].toUpperCase()+s.slice(1);
     STORY=()=>[
-      {type:'cover',title:`Твой ${YR} в «${X.name}»`,kicker:F.many+' за год',big:nf(Y.length),sub:'потрачено '+rub(sY),stats:[[rub(Y.length?sY/Y.length:0),'средний чек'],[ytop?rub(ytop.s):'—','самый дорогой'],[freq?'раз в '+freq+' дн.':'—','как часто'],[rub(sAll),'за всё время']]},
+      {type:'cover',title:`${SH()} в «${X.name}»`,kicker:F.many+' за '+PL,big:nf(Y.length),sub:'потрачено '+rub(sY),stats:[[rub(Y.length?sY/Y.length:0),'средний чек'],[ytop?rub(ytop.s):'—','самый дорогой'],[freq?'раз в '+freq+' дн.':'—','как часто'],[rub(sAll),'за всё время']]},
+      {type:'persona',title:'Твоё звание',name:persona.name,why:persona.why,badges:persona.badges},
       {type:'facts',title:'Твои рекорды',cards:[ytop&&{l:'Самый дорогой',v:rub(ytop.s),s:`${keyOf(ytop)||X.name} · ${dd(ytop.t)}`},yfav&&{l:F.fav,v:yfav[0],s:rz(yfav[1])},Y.length&&{l:'Чаще всего',v:'по '+WD[yw.indexOf(Math.max(...yw))]},hasTime&&Y.length&&{l:'Любимое время',v:`${pad(yhh)}:00–${pad((yhh+1)%24)}:00`}].filter(Boolean)},
-      {type:'chart',title:Cap(F.many)+' по месяцам',sub:'Сколько раз в каждом месяце',vals:mc,labels:MS,hi:hm,stats:[[MN[hm],F.hungry.toLowerCase(),`${mc[hm]} · ${rub(mo[hm])}`],[gap.n?gap.n+' дн.':'—','самая долгая пауза',gap.n?dd(gap.from)+' — '+dd(gap.to):''],[bs>1?bs:'—','дней подряд','самая длинная серия'],[fn.v,fn.t.toLowerCase(),fn.s]]},
+      {type:'chart',title:Cap(F.many)+' '+perBy(B),sub:'Период: '+PL,vals:mc,labels:mc.map((_,i)=>B.short(i)),hi:hm,stats:[[B.name(hm),B.unit==='day'?'самый активный день':F.hungry.toLowerCase(),`${mc[hm]} · ${rub(mo[hm])}`],[gap.n?gap.n+' дн.':'—','самая долгая пауза',gap.n?dd(gap.from)+' — '+dd(gap.to):''],[bs>1?bs:'—','дней подряд','самая длинная серия'],[fn.v,fn.t.toLowerCase(),fn.s]]},
       yfavs.length>1&&{type:'list',title:'Твой топ',sub:'Что брал чаще всего',items:yfavs.slice(0,5).map(([k,v])=>({name:k,sub:rz(v),bar:v/yfavs[0][1]}))},
-      {type:'grid',title:`${X.name}: мой ${YR}`,cells:[[F.many,nf(Y.length)],['потрачено',rub(sY)],['средний чек',rub(Y.length?sY/Y.length:0)],['самый дорогой',ytop?rub(ytop.s):'—'],[F.fav.toLowerCase(),yfav?yfav[0]:'—'],['месяц года',MN[hm]],['пауза',gap.n?gap.n+' дн.':'—'],['за всё время',rub(sAll)]]}];
+      {type:'grid',title:`${X.name}: ${SH().toLowerCase()}`,cells:[[F.many,nf(Y.length)],['потрачено',rub(sY)],['средний чек',rub(Y.length?sY/Y.length:0)],['самый дорогой',ytop?rub(ytop.s):'—'],[F.fav.toLowerCase(),yfav?yfav[0]:'—'],[B.unit==='day'?'главный день':'главный месяц',B.name(hm)],['пауза',gap.n?gap.n+' дн.':'—'],['за всё время',rub(sAll)]]}];
     $('#res').innerHTML=`${DEMO?'<p class="small mut" style="margin:0">Это пример на выдуманных данных. Загрузи свою выписку, чтобы увидеть свои '+F.many+'.</p>':''}${perHTML()}
-      <div class="tiles">${tile(rub(sAll),'потрачено за всё время')}${tile(rub(sY),'за '+YR+' год')}${tile(rub(sP),'за период')}${tile(nf(inP.length),F.many+' за период')}${tile(rub(avg),'средний чек')}${top[0]?tile(rub(top[0].s),'самый дорогой '+(F.one==='заказ'?'заказ':F.one==='поездка'?'поездка':'чек')):''}${retP?tile(rub(retP),'вернули'):''}</div>
-      ${yearBlock([{i:'ti-wallet',t:'Потрачено за год',v:rub(sY),s:first?`а всего с ${dd(first.t)} — ${rub(sAll)}`:''},
-        {i:F.icon,t:F.many[0].toUpperCase()+F.many.slice(1)+' за год',v:nf(Y.length),s:Y.length?`примерно раз в ${Math.max(1,Math.round(elapsed/Y.length))} дн.`:''},
+      <div class="tiles">${tile(rub(sP),'потрачено за '+PL)}${tile(nf(inP.length),F.many+' за '+PL)}${tile(rub(ord.filter(o=>o.t>=new Date(YR,0,1).getTime()).reduce((a,o)=>a+o.s,0)),'за '+YR+' год')}${tile(rub(sAll),'за всё время')}${tile(rub(avg),'средний чек')}${top[0]?tile(rub(top[0].s),'самый дорогой '+(F.one==='заказ'?'заказ':F.one==='поездка'?'поездка':'чек')):''}${retP?tile(rub(retP),'вернули'):''}</div>
+      ${yearBlock([Y.length&&{i:'ti-award',t:'Ты —',v:persona.name,s:persona.why},{i:'ti-wallet',t:'Потрачено за '+PL,v:rub(sY),s:first?`а всего с ${dd(first.t)} — ${rub(sAll)}`:''},
+        {i:F.icon,t:F.many[0].toUpperCase()+F.many.slice(1)+' за '+PL,v:nf(Y.length),s:Y.length?`примерно раз в ${Math.max(1,Math.round(elapsed/Y.length))} дн.`:''},
         ytop&&{i:'ti-crown',t:'Самый дорогой',v:rub(ytop.s),s:`${keyOf(ytop)||X.name} · ${dd(ytop.t)}`},
         yfav&&{i:'ti-heart',t:F.fav,v:yfav[0],s:rz(yfav[1])},
-        Y.length&&{i:'ti-calendar-stats',t:F.hungry,v:MN[hm],s:`${mc[hm]} ${F.many} · ${rub(mo[hm])}`},
+        Y.length&&{i:'ti-calendar-stats',t:B.unit==='day'?'Самый активный день':F.hungry,v:B.name(hm),s:`${mc[hm]} ${F.many} · ${rub(mo[hm])}`},
         Y.length&&{i:'ti-calendar-week',t:'Чаще всего',v:'по '+WD[yw.indexOf(Math.max(...yw))]},
         hasTime&&Y.length&&{i:'ti-clock',t:'Любимое время',v:`${pad(yhh)}:00–${pad((yhh+1)%24)}:00`},
         gap.n&&{i:'ti-zzz',t:'Самая долгая пауза',v:gap.n+' дн.',s:`${dd(gap.from)} — ${dd(gap.to)}`},
         bs>1&&{i:'ti-flame',t:'Дней подряд',v:bs,s:'самая длинная серия'},
         sY&&fun(sY)])}
-      <div class="two"><div class="card"><h2>${F.many[0].toUpperCase()+F.many.slice(1)} по месяцам ${YR}</h2>${mchart(mc,MN,hm)}</div><div class="card"><h2>Траты по месяцам ${YR}</h2>${mchart(mo.map(Math.round),MN,mo.indexOf(Math.max(...mo)))}</div></div>
+      <div class="two"><div class="card"><h2>${F.many[0].toUpperCase()+F.many.slice(1)} ${perBy(B)}</h2>${chartB(B,mc,hm)}</div><div class="card"><h2>Траты ${perBy(B)}</h2>${chartB(B,mo.map(Math.round),mo.indexOf(Math.max(...mo)))}</div></div>
       <div class="two"><div class="card"><h2>${favs.length?F.fav.replace('Любим','Любим')+'ы и частые':'Дни недели'}</h2>${favs.length?bars(favs.slice(0,8),v=>rz(v)):bars(wd.map((v,i)=>[WS[i],v]),v=>rz(v))}</div>
         <div class="card"><h2>Самые дорогие</h2><table>${top.map(o=>`<tr><td>${esc(keyOf(o)||X.name)}<br><span class="small mut">${dd(o.t)}</span></td><td class="n"><b>${rub(o.s)}</b></td></tr>`).join('')||'<tr><td class="mut">Нет данных за период.</td></tr>'}</table></div></div>
       ${hasTime?`<div class="two"><div class="card"><h2>Время суток</h2>${mchart(hr,hr.map((_,i)=>pad(i)+':00'),hr.indexOf(Math.max(...hr)),hr.map(()=>''))}<div class="small mut" style="display:flex;justify-content:space-between"><span>00:00</span><span>12:00</span><span>23:00</span></div></div><div class="card"><h2>Дни недели</h2>${bars(wd.map((v,i)=>[WS[i],v]),v=>rz(v))}</div></div>`:''}`;
@@ -713,10 +767,10 @@ function chatEngine(kind){
     CH=[{name:'Пример чата',msgs:msgs.sort((a,b)=>a.t-b.t)}];$('#pick').innerHTML='';pickChat()};
   const STOP=new Set('это как что так вот тут там уже еще ещё если когда тоже есть было будет быть очень просто только можно нужно надо меня тебя тебе мне него неё она они мы вы ты он все всё весь чтобы потому сейчас кто где для без над под при про через или либо даже вообще ладно хорошо давай типа https http'.split(' '));
   function draw(){
-    const[from,to]=perRange(),L=MSG.filter(m=>m.t>=from&&m.t<=to),y0=new Date(YR,0,1).getTime(),Y=MSG.filter(m=>m.t>=y0);
+    const[from,to]=perRange(),L=MSG.filter(m=>m.t>=from&&m.t<=to),Y=L,PL=perLabel(),B=BK(from,to,MSG[0]?MSG[0].t:from);
     const by=k=>{const m=new Map();L.forEach(x=>m.set(x[k],(m.get(x[k])||0)+1));return[...m].sort((a,b)=>b[1]-a[1])};
     const ppl=by('from'),chats=CH.length>1&&$('#chs')&&$('#chs').value==='all'?by('chat'):null;
-    const hr=new Array(24).fill(0),wd=new Array(7).fill(0),mo=new Array(12).fill(0);L.forEach(m=>{const d=new Date(m.t);hr[d.getHours()]++;wd[(d.getDay()+6)%7]++});Y.forEach(m=>mo[new Date(m.t).getMonth()]++);
+    const hr=new Array(24).fill(0),wd=new Array(7).fill(0),mo=fillB(B,Y,m=>m.t,()=>1);L.forEach(m=>{const d=new Date(m.t);hr[d.getHours()]++;wd[(d.getDay()+6)%7]++});
     const wc=new Map();L.forEach(m=>(m.text||'').toLowerCase().match(/[a-zа-яё]{4,}/gi)?.forEach(w=>{if(!STOP.has(w))wc.set(w,(wc.get(w)||0)+1)}));const words=[...wc].sort((a,b)=>b[1]-a[1]).slice(0,12);
     const ec=new Map();L.forEach(m=>(m.text||'').match(/\p{Extended_Pictographic}/gu)?.forEach(e=>ec.set(e,(ec.get(e)||0)+1)));const emo=[...ec].sort((a,b)=>b[1]-a[1]).slice(0,8);
     const days=[...new Set(L.map(m=>ymd(new Date(m.t))))].sort();let sk=0,bs=0,prev=null;days.forEach(d=>{const t=new Date(d).getTime();sk=prev!=null&&t-prev<=864e5*1.5?sk+1:1;bs=Math.max(bs,sk);prev=t});
@@ -730,23 +784,27 @@ function chatEngine(kind){
     const ywords=[...yw].sort((a,b)=>b[1]-a[1]),ydays=new Set(Y.map(m=>ymd(new Date(m.t)))).size,wordsN=Y.reduce((a,m)=>a+((m.text||'').match(/\S+/g)||[]).length,0),pages=Math.max(1,Math.round(wordsN/250));
     const yec=new Map();Y.forEach(m=>(m.text||'').match(/\p{Extended_Pictographic}/gu)?.forEach(e=>yec.set(e,(yec.get(e)||0)+1)));const yemo=[...yec].sort((a,b)=>b[1]-a[1]);
     const yvoice=Y.filter(m=>/voice/.test(m.media)).length;
+    const nightC=Y.length?Y.filter(m=>{const hh=new Date(m.t).getHours();return hh<5}).length/Y.length:0,emoRate=Y.length?[...yec.values()].reduce((a,b)=>a+b,0)/Y.length:0,perDay=Y.length/Math.max(1,ydays),vShare=Y.length?yvoice/Y.length:0;
+    const cp={name:vShare>0.15?'Мастера голосовых':nightC>0.25?'Ночные совы':emoRate>0.3?'Эмодзи-маньяки':perDay>60?'Неразлучные':perDay>20?'Лучшие собеседники':'Друзья по переписке',
+      why:`${nf(Y.length)} сообщений за ${PL} · ${nf(perDay)} в день`,badges:[ypp[0]?'Главный болтун: '+ypp[0][0]:'',ywords[0]?'Слово периода: «'+ywords[0][0]+'»':'',yemo[0]?'Любимый эмодзи: '+yemo[0][0]:'',bs>6?'Серия: '+bs+' дн. подряд':''].filter(Boolean)};
     STORY=()=>[
-      {type:'cover',title:`Твой ${YR} в «${CH.length>1&&$('#chs')&&$('#chs').value==='all'?'Telegram':(CH[0]&&CH[$('#chs')&&$('#chs').value!=='all'?+$('#chs').value:0]||{name:X.name}).name}»`,kicker:'сообщений за год',big:nf(Y.length),stats:[[ypp.length,'участников'],[nf(Y.length/Math.max(1,ydays)),'в среднем в день'],[ydays,'дней на связи'],[nf(pages),'страниц, если издать книгой']]},
+      {type:'cover',title:`${SH()} в «${CH.length>1&&$('#chs')&&$('#chs').value==='all'?'Telegram':(CH[0]&&CH[$('#chs')&&$('#chs').value!=='all'?+$('#chs').value:0]||{name:X.name}).name}»`,kicker:'сообщений за '+PL,big:nf(Y.length),stats:[[ypp.length,'участников'],[nf(Y.length/Math.max(1,ydays)),'в среднем в день'],[ydays,'дней на связи'],[nf(pages),'страниц, если издать книгой']]},
+      {type:'persona',title:'Ваше звание',name:cp.name,why:cp.why,badges:cp.badges},
       ych&&{type:'list',title:'Твои чаты',sub:'Где пишешь больше всего',items:[...yc].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v],i,arr)=>({name:k,sub:`${nf(v)} сообщений`,bar:v/arr[0][1]}))},
       ypp.length&&{type:'list',title:'Кто пишет больше',sub:'Самые активные',items:ypp.slice(0,5).map(([k,v])=>({name:k,sub:`${nf(v)} сообщений · ${pct(v,Y.length)}`,bar:v/ypp[0][1]}))},
-      {type:'chart',title:'Когда вы общались',sub:'Сообщения по месяцам',vals:mo,labels:MS,hi:ym,stats:[[MN[ym],'самый болтливый месяц',nf(mo[ym])+' сообщений'],[`${pad(yhh)}:00`,'любимое время',''],[topDay?dd(new Date(topDay[0]).getTime()):'—','самый активный день',topDay?nf(topDay[1])+' сообщений':''],[yvoice||bs+' дн.',yvoice?'голосовых':'серия дней подряд','']]},
+      {type:'chart',title:'Когда вы общались',sub:'Сообщения '+perBy(B),vals:mo,labels:mo.map((_,i)=>B.short(i)),hi:ym,stats:[[B.name(ym),'самый болтливый '+per1(B),nf(mo[ym])+' сообщений'],[`${pad(yhh)}:00`,'любимое время',''],[topDay?dd(new Date(topDay[0]).getTime()):'—','самый активный день',topDay?nf(topDay[1])+' сообщений':''],[yvoice||bs+' дн.',yvoice?'голосовых':'серия дней подряд','']]},
       (ywords.length||yemo.length)&&{type:'facts',title:'Ваши словечки',cards:[ywords[0]&&{l:'Любимое слово',v:'«'+ywords[0][0]+'»',s:rz(ywords[0][1])},ywords[1]&&{l:'Второе место',v:'«'+ywords[1][0]+'»',s:rz(ywords[1][1])},ywords[2]&&{l:'Третье место',v:'«'+ywords[2][0]+'»',s:rz(ywords[2][1])},yemo[0]&&{l:'Любимый эмодзи',v:yemo.slice(0,3).map(e=>e[0]).join(' '),s:rz(yemo[0][1])}].filter(Boolean)},
-      {type:'grid',title:`Мой ${YR} в переписке`,cells:[['сообщений',nf(Y.length)],['дней на связи',ydays],['пишет больше всех',ypp[0]?ypp[0][0]:'—'],['любимое слово',ywords[0]?ywords[0][0]:'—'],['болтливый месяц',MN[ym]],['любимое время',`${pad(yhh)}:00`],['страниц книги',nf(pages)],['серия дней',bs]]}];
+      {type:'grid',title:`${SH()} в переписке`,cells:[['сообщений',nf(Y.length)],['дней на связи',ydays],['пишет больше всех',ypp[0]?ypp[0][0]:'—'],['любимое слово',ywords[0]?ywords[0][0]:'—'],['болтливый '+per1(B),B.name(ym)],['любимое время',`${pad(yhh)}:00`],['страниц книги',nf(pages)],['серия дней',bs]]}];
     $('#res').innerHTML=`${DEMO?'<p class="small mut" style="margin:0">Это пример на выдуманных сообщениях. Загрузи свой экспорт, чтобы увидеть свою статистику.</p>':''}${perHTML()}
-      <div class="tiles">${tile(nf(L.length),'сообщений за период')}${tile(nf(Y.length),'сообщений за '+YR+' год')}${tile(ppl.length,'участников')}${tile(nf(L.length/Math.max(1,days.length)),'в среднем в день')}${tile(bs+' дн.','самая длинная серия')}${voice?tile(voice,'голосовых'):''}${stick?tile(stick,'стикеров'):''}</div>
-      ${yearBlock([{i:'ti-messages',t:'Сообщений за год',v:nf(Y.length),s:MSG.length?'первое в файле — '+dd(MSG[0].t):''},
+      <div class="tiles">${tile(nf(L.length),'сообщений за '+PL)}${tile(nf(MSG.filter(m=>m.t>=new Date(YR,0,1).getTime()).length),'сообщений за '+YR+' год')}${tile(ppl.length,'участников')}${tile(nf(L.length/Math.max(1,days.length)),'в среднем в день')}${tile(bs+' дн.','самая длинная серия')}${voice?tile(voice,'голосовых'):''}${stick?tile(stick,'стикеров'):''}</div>
+      ${yearBlock([Y.length&&{i:'ti-award',t:'Вы —',v:cp.name,s:cp.why},{i:'ti-messages',t:'Сообщений за '+PL,v:nf(Y.length),s:MSG.length?'первое в файле — '+dd(MSG[0].t):''},
         ych&&{i:'ti-heart',t:'Самый частый чат',v:ych[0],s:nf(ych[1])+' сообщений'},
         ypp[0]&&{i:'ti-user-star',t:CH.length>1&&!ych?'Самый активный участник':'Пишет больше всех',v:ypp[0][0],s:`${nf(ypp[0][1])} сообщений · ${Math.round(ypp[0][1]/Math.max(1,Y.length)*100)}%`},
         Y.length&&{i:'ti-clock',t:'Во сколько чаще пишете',v:`${pad(yhh)}:00–${pad((yhh+1)%24)}:00`},
         yword&&{i:'ti-quote',t:'Любимое слово',v:'«'+yword[0]+'»',s:rz(yword[1])},
-        Y.length&&{i:'ti-calendar-stats',t:'Самый болтливый месяц',v:MN[ym],s:nf(mo[ym])+' сообщений'},
+        Y.length&&{i:'ti-calendar-stats',t:'Самый болтливый '+per1(B),v:B.name(ym),s:nf(mo[ym])+' сообщений'},
         topDay&&{i:'ti-flame',t:'Самый активный день',v:dd(new Date(topDay[0]).getTime()),s:nf(topDay[1])+' сообщений'}])}
-      <div class="two"><div class="card"><h2>${chats?'Чаты':'Кто пишет больше'}</h2>${bars((chats||ppl).slice(0,10),v=>nf(v))}</div><div class="card"><h2>Сообщения по месяцам ${YR}</h2>${mchart(mo,MN,ym)}</div></div>
+      <div class="two"><div class="card"><h2>${chats?'Чаты':'Кто пишет больше'}</h2>${bars((chats||ppl).slice(0,10),v=>nf(v))}</div><div class="card"><h2>Сообщения ${perBy(B)}</h2>${chartB(B,mo,ym)}</div></div>
       <div class="two"><div class="card"><h2>Время суток</h2>${mchart(hr,hr.map((_,i)=>pad(i)+':00'),hr.indexOf(Math.max(...hr)),hr.map(()=>''))}<div class="small mut" style="display:flex;justify-content:space-between"><span>00:00</span><span>12:00</span><span>23:00</span></div></div>
         <div class="card"><h2>Дни недели</h2>${bars(wd.map((v,i)=>[WD[i],v]),v=>nf(v))}</div></div>
       <div class="two"><div class="card"><h2>Любимые слова</h2>${bars(words,v=>rz(v))}</div><div class="card"><h2>Эмодзи</h2>${emo.length?`<div style="display:flex;flex-wrap:wrap;gap:10px">${emo.map(e=>`<span style="font-size:28px">${esc(e[0])}<span class="small mut" style="font-size:13px"> ${nf(e[1])}</span></span>`).join('')}</div>`:'<p class="mut">Эмодзи не нашлось.</p>'}</div></div>`;
@@ -754,6 +812,121 @@ function chatEngine(kind){
   }
 }
 E.tg=()=>chatEngine('tg');E.wa=()=>chatEngine('wa');
+
+// ▼ Сценарии итогов для сервисов, которые ещё подключаются. Значения — ПРИМЕР, на картинках помечены «ПРИМЕР».
+// Поля: k — что считаем, b — главная цифра, s — 4 показателя, lt/ls — топ-5, li — пункты, lu — единица, lv — числа, f — рекорды, fun — прикольный факт, p — звание [кто, почему]
+const LV=[412,318,240,176,98];
+const mus=(art,tr)=>({k:'минут музыки',b:'38 420',s:[['4 120','треков'],['612','артистов'],['24','плейлиста'],['Поп','любимый жанр']],lt:'Твои артисты',ls:'Кого слушал больше всего',li:art,lu:'прослушиваний',
+  f:[['Трек года',tr,'212 прослушиваний'],['Самый музыкальный день','14 февраля','4 ч 20 мин'],['Открытие года','Mary Gu','впервые в марте'],['Любимое время','08:30','по дороге']],fun:['Это как','26 суток','музыки без перерыва'],p:['Меломан 80-го уровня','38 420 минут — больше, чем у 92% слушателей']});
+const vid=(t)=>({k:'часов просмотра',b:'286',s:[['94','фильма'],['12','сериалов'],['Драма','любимый жанр'],['8,1','средняя оценка']],lt:'Твоё кино',ls:'Что смотрел больше всего',li:t,lu:'ч',lv:[18,14,9,6,4],
+  f:[['Марафон года','«Слово пацана»','8 серий за ночь'],['Высший балл','10 из 10','«Интерстеллар»'],['Пиковый месяц','январь','42 часа'],['Любимый день','пятница','вечер кино']],fun:['Это как','12 суток','кино без перерыва'],p:['Киноман','94 фильма — почти два в неделю']});
+const books={k:'книг прочитано',b:'24',s:[['7 840','страниц'],['96 ч','чтения'],['Фэнтези','любимый жанр'],['18 мин','в день']],lt:'Твои книги',ls:'Что читал дольше всего',li:['«Дюна»','«Мастер и Маргарита»','«Атомные привычки»','«1984»','«Маленький принц»'],lu:'ч',lv:[14,11,8,6,2],
+  f:[['Книга года','«Дюна»','прочитана за 5 дней'],['Самая толстая','«Война и мир»','1 300 страниц'],['Серия чтения','41 день','подряд'],['Любимое время','23:00','перед сном']],fun:['Стопка книг','1,6 м','выше среднего роста'],p:['Книжный червь','24 книги — по две в месяц']};
+const sportKm={k:'км за год',b:'1 840',s:[['212','тренировок'],['3,4 млн','шагов'],['5:24','лучший темп на 5 км'],['7 ч 12 мин','средний сон']],lt:'Твои тренировки',ls:'Чем занимался больше всего',li:['Бег','Велосипед','Ходьба','Плавание','Силовые'],lu:'тренировок',lv:[96,48,34,20,14],
+  f:[['Самая длинная','42,2 км','марафон · 21 сентября'],['Рекорд шагов','38 400','9 мая'],['Самый активный месяц','июнь','218 км'],['Лучший сон','8 ч 50 мин','глубокий — 2 ч']],fun:['Ты преодолел','1 840 км','больше, чем от Москвы до Сочи'],p:['Железный человек','212 тренировок — 4 в неделю']};
+const sportSt={k:'шагов за год',b:'3,4 млн',s:[['2 480 км','пройдено'],['9 300','шагов в день'],['7 ч 12 мин','средний сон'],['62','пульс в покое']],lt:'Твоя активность',ls:'Что делал больше всего',li:['Ходьба','Бег','Велосипед','Йога','Силовые'],lu:'часов',lv:[412,96,48,30,24],
+  f:[['Рекорд шагов','38 400','за день · 9 мая'],['Самый активный месяц','июль','412 000 шагов'],['Лучший сон','8 ч 50 мин','14 января'],['Дней с целью','246','10 000 шагов и больше']],fun:['Ты прошёл','2 480 км','как от Москвы до Тюмени'],p:['Человек-шагомер','9 300 шагов каждый день']};
+const broker={k:'доходность портфеля',b:'+18,4%',s:[['412 000 ₽','стоимость'],['+64 200 ₽','прибыль'],['148','сделок'],['12 400 ₽','дивиденды']],lt:'Бумаги года',ls:'Что было в портфеле',li:['Сбербанк','Лукойл','Яндекс','Т-Технологии','ОФЗ 26238'],lu:'% портфеля',lv:[24,18,14,11,8],
+  f:[['Лучшая сделка','+38%','Яндекс · март'],['Худшая сделка','−12%','июль'],['Дивидендный месяц','июль','5 400 ₽'],['Самая частая бумага','Сбербанк','24 сделки']],fun:['На дивиденды можно купить','17 пицц','или 49 чашек кофе'],p:['Уоррен Баффет района','+18,4% — лучше, чем депозит']};
+const crypto={k:'PnL за год',b:'+24,6%',s:[['8 420 $','портфель'],['312','сделок'],['62%','в плюс'],['BTC','главная монета']],lt:'Твои монеты',ls:'Из чего состоит портфель',li:['BTC','ETH','SOL','TON','USDT'],lu:'% портфеля',lv:[42,24,14,10,10],
+  f:[['Лучшая сделка','+86%','SOL · февраль'],['Худшая сделка','−21%','август'],['Самый активный месяц','март','64 сделки'],['Комиссии','148 $','за год']],fun:['Ты пережил','3 «медвежьих» недели','и не продал'],p:['Крипто-волк','62% сделок в плюс']};
+const learn={k:'часов учёбы',b:'186',s:[['12','курсов'],['1 240','задач решено'],['48 дней','лучшая серия'],['4','сертификата']],lt:'Твои курсы',ls:'Чему учился больше всего',li:['Python','SQL','Английский','Алгоритмы','Веб-разработка'],lu:'ч',lv:[64,38,30,26,18],
+  f:[['Курс года','Python','92% пройдено'],['Самая трудная задача','«Ханойские башни»','с 7-й попытки'],['Лучший месяц','февраль','38 часов'],['Любимое время','21:00','вечерняя учёба']],fun:['Это как','23 рабочих дня','чистой учёбы'],p:['Вечный студент','186 часов — это 4 недели фуллтайма']};
+const free={k:'заказов выполнено',b:'64',s:[['248 000 ₽','заработано'],['4,9','рейтинг'],['38','отзывов'],['2 дня','средний срок']],lt:'Твои направления',ls:'Что заказывали чаще всего',li:['Дизайн','Тексты','Сайты','SEO','Монтаж'],lu:'заказов',lv:[22,16,12,8,6],
+  f:[['Самый крупный заказ','42 000 ₽','лендинг · март'],['Постоянный клиент','Studio_X','11 заказов'],['Лучший месяц','октябрь','58 000 ₽'],['Самый быстрый','3 часа','логотип']],fun:['Ты закрыл','64 заказа','больше одного в неделю'],p:['Фриланс-машина','рейтинг 4,9 из 5']};
+const jobs={k:'откликов',b:'86',s:[['24','приглашения'],['412','просмотров резюме'],['6','собеседований'],['1','оффер']],lt:'Кто смотрел резюме',ls:'Компании, которые заинтересовались',li:['Яндекс','Сбер','Т-Банк','VK','Ozon'],lu:'просмотров',lv:[18,14,11,8,6],
+  f:[['Лучший месяц','март','12 приглашений'],['Самый быстрый ответ','2 часа','от отклика до приглашения'],['Навык года','SQL','в 64% вакансий'],['Средняя зарплата','140 000 ₽','в откликах']],fun:['Отклик в среднем','каждые 4 дня','и это сработало'],p:['Охотник за оффером','24 приглашения из 86 откликов']};
+const chatsTpl=(li)=>({k:'сообщений',b:'24 600',s:[['38','чатов'],['86','в день'],['1 240','голосовых'],['3 400','стикеров']],lt:'Твои чаты',ls:'Где пишешь больше всего',li,lu:'сообщений',lv:[8412,5120,3300,2100,980],
+  f:[['Самый активный чат',li[0],'8 412 сообщений'],['Больше всего пишешь','Ане','3 120 сообщений'],['Любимый стикер','Котик Персик','412 раз'],['Пиковый час','23:00','ночные разговоры']],fun:['Если издать книгой','480 страниц','как «Мастер и Маргарита»'],p:['Душа компании','86 сообщений каждый день']});
+const dataTpl=(li,place)=>({k:'ГБ твоих данных',b:'48',s:[['12 400','фото'],['3 120','писем'],['18 400','поисковых запросов'],['2 140 км','пройдено с телефоном']],lt:'Где больше всего данных',ls:'Что хранится в аккаунте',li,lu:'ГБ',lv:[21,12,8,4,3],
+  f:[['Место года',place,'212 дней'],['Самый частый запрос','«погода»','312 раз'],['Самое старое письмо','2014','10 лет в аккаунте'],['Фото года','14 июля','86 снимков за день']],fun:['Это как','10 300 песен','по размеру'],p:['Цифровой архивариус','48 ГБ воспоминаний']});
+const screen={k:'часов в телефоне',b:'1 840',s:[['5 ч 2 мин','в день'],['86','разблокировок в день'],['Telegram','частое приложение'],['142','уведомления в день']],lt:'Твои приложения',ls:'Где проводил больше всего времени',li:['Telegram','YouTube','TikTok','ВКонтакте','Браузер'],lu:'ч',lv:[412,340,280,210,160],
+  f:[['Рекорд дня','11 ч 40 мин','1 января'],['Самый тихий день','42 мин','поход · 14 августа'],['Первое приложение утром','Telegram','в 74% дней'],['Ночной скролл','после 01:00','в 112 днях']],fun:['Это как','77 суток','в телефоне за год'],p:['Ночной скроллер','112 ночей с телефоном после часа ночи']};
+const PLANS={
+ 'Steam':{k:'часов в играх',b:'1 284',s:[['86','игр в библиотеке'],['23','новых игр'],['312','достижений'],['41','друг']],lt:'Твои игры',ls:'Во что играл больше всего',li:['Counter-Strike 2','Dota 2','Elden Ring','Rust','Terraria'],lu:'ч',lv:[412,286,140,96,48],
+   f:[['Игра года','Counter-Strike 2','412 часов'],['Самая долгая сессия','9 ч 40 мин','Elden Ring · 3 января'],['Куплено за год','12 игр','9 — на распродажах'],['Редкое достижение','«Пацифист»','есть у 1,2% игроков']],fun:['Это как','53 дня','круглосуточной игры'],p:['Коллекционер игр','86 игр, а играешь в 5']},
+ 'PUBG Mobile':{k:'матчей',b:'1 120',s:[['74','чикен-ужина'],['3,2','K/D'],['Ас','лучший ранг'],['486 ч','в игре']],lt:'Твои карты',ls:'Где играл больше всего',li:['Erangel','Miramar','Sanhok','Livik','Vikendi'],lu:'матчей',
+   f:[['Лучший матч','17 убийств','Erangel · 8 мая'],['Лучший тиммейт','Sanya_PRO','42 топ-1 вместе'],['Любимое оружие','M416','38% убийств'],['Самый дальний выстрел','612 м','Kar98k']],fun:['Ты пробежал','1 940 км','как от Москвы до Сочи'],p:['Король Эрангеля','74 чикен-ужина за год']},
+ 'PUBG':{k:'матчей',b:'860',s:[['38','топ-1'],['2,1','K/D'],['412','средний урон'],['520 ч','в игре']],lt:'Твои карты',ls:'Где играл больше всего',li:['Erangel','Miramar','Taego','Deston','Vikendi'],lu:'матчей',
+   f:[['Лучший матч','12 убийств','Miramar · 21 марта'],['Лучший тиммейт','Kolya_99','61% матчей в топ-10'],['Любимое оружие','Beryl M762','33% убийств'],['Самый дальний выстрел','498 м','Mini14']],fun:['На машинах проехал','860 км','как Москва — Минск'],p:['Пустынный лис','38 побед на Miramar и не только']},
+ 'Standoff 2':{k:'матчей',b:'2 600',s:[['54%','побед'],['1,34','K/D'],['Legend','лучшее звание'],['312 ч','в игре']],lt:'Твоё оружие',ls:'С чего убивал больше всего',li:['AKR','M4','AWM','Deagle','FN FAL'],lu:'убийств',lv:[4120,2860,1940,812,420],
+   f:[['Лучший матч','34 убийства','Sandstone · 2 июня'],['Лучший тиммейт','Vova_SO2','68% побед вместе'],['Скин года','AWM «Dragon»','в инвентаре'],['Хедшоты','48%','от всех убийств']],fun:['Это как','7 матчей','каждый день года'],p:['Легенда Sandstone','звание Legend и K/D 1,34']},
+ 'Мир танков':{k:'боёв',b:'3 412',s:[['52,8%','побед'],['1 840','средний урон'],['24','знака «Мастер»'],['612 ч','в игре']],lt:'Твоя техника',ls:'На чём играл больше всего',li:['Об. 140','ИС-7','Leopard 1','Т-34-85','Maus'],lu:'боёв',lv:[640,512,388,214,120],
+   f:[['Лучший бой','8 214 урона','ИС-7 · 14 марта'],['Медаль года','«Колобанов»','12 июля'],['Лучший взводный','Kolya_99','61% побед вместе'],['Новая техника','11 машин','3 десятки']],fun:['Ты нанёс урона','на 2 100 Маусов','6,3 млн всего'],p:['Танковый генерал','24 «Мастера» за год']},
+ 'Мир кораблей':{k:'боёв',b:'1 940',s:[['51%','побед'],['62 400','средний урон'],['27','«Кракенов»'],['540 ч','в игре']],lt:'Твой флот',ls:'На чём выходил в море',li:['Ямато','Дес-Мойн','Смоленск','Харугумо','Кремль'],lu:'боёв',
+   f:[['Лучший бой','214 000 урона','Ямато · 9 апреля'],['Лучший отряд','Admiral_K','58% побед вместе'],['Частая награда','«Первая кровь»','148 раз'],['Потоплено','2 140 кораблей','за год']],fun:['Прошёл по морю','48 000 миль','больше двух кругосветок'],p:['Адмирал года','27 «Кракенов» — гроза морей']},
+ 'Brawl Stars':{k:'боёв',b:'4 860',s:[['32 450','трофеев'],['58%','побед'],['64','бойца'],['Мифический I','лучший ранг']],lt:'Твои бойцы',ls:'За кого играл больше всего',li:['Леон','Шелли','Кольт','Спайк','Ворон'],lu:'боёв',lv:[820,640,512,380,260],
+   f:[['Лучший боец','Леон','1 100 трофеев'],['Любимый режим','Захват кристаллов','1 420 боёв'],['Лучший тиммейт','Masha_BS','64% побед'],['Лучшая серия','23 победы','12 ноября']],fun:['Это как','202 часа','больше 8 суток в бою'],p:['Леон-мейнер','1 100 трофеев на любимом бойце']},
+ 'Clash Royale':{k:'боёв',b:'2 980',s:[['7 120','кубков'],['54%','побед'],['Легендарная','лучшая арена'],['14','уровень короля']],lt:'Твоя колода',ls:'Какие карты в ходу',li:['Хог Райдер','Мушкетёр','Бревно','Ледяной дух','Валькирия'],lu:'боёв',lv:[1840,1620,1500,1210,980],
+   f:[['Колода года','Хог 2.6','62% побед'],['Лучшая серия','17 побед','3 февраля'],['Донатов клану','1 240','карт'],['Лучшее испытание','11 побед','с первой попытки']],fun:['Это как','149 часов','на арене'],p:['Хог-наездник','7 120 кубков на одной колоде']},
+ 'Clash of Clans':{k:'атак',b:'1 640',s:[['14','ратуша'],['4 820','кубков'],['108','звёзд в войнах'],['38','войн кланов']],lt:'Твоя армия',ls:'Кем атаковал чаще всего',li:['Драконы','Хоги','Электродраконы','Колдуны','Йети'],lu:'атак',lv:[480,360,240,180,96],
+   f:[['Лучшая атака','3★ на ТХ15','11 мая'],['Звёзд в войнах','108','из 114 возможных'],['Донатов клану','12 400','войск'],['Лучшая лига','Легенд','4 820 кубков']],fun:['Добыто золота','1,2 млрд','и столько же эликсира'],p:['Драконий лорд','108 звёзд из 114']},
+ 'Roblox':{k:'часов в играх',b:'624',s:[['148','разных игр'],['3 400','Robux потрачено'],['86','друзей'],['42','значка']],lt:'Твои игры',ls:'Во что играл больше всего',li:['Blox Fruits','Adopt Me!','Brookhaven','Tower of Hell','Doors'],lu:'ч',lv:[212,140,96,64,40],
+   f:[['Игра года','Blox Fruits','212 часов'],['Друг по играм','Kirill_rbx','118 часов вместе'],['Долгая сессия','6 ч 15 мин','5 января'],['Новый значок','«Победитель Doors»','14 августа']],fun:['Это как','26 суток','без сна в Roblox'],p:['Пират Blox Fruits','212 часов в одной игре']},
+ 'Genshin Impact':{k:'дней в игре',b:'298',s:[['60','ранг приключений'],['412','молитв'],['38','персонажей'],['36★','Витая Бездна']],lt:'Твой отряд',ls:'Кто чаще всего в бою',li:['Райдэн','Нахида','Фурина','Сяо','Беннет'],lu:'% боёв',lv:[78,64,52,40,36],
+   f:[['Лучшая молитва','5★ с 12-й крутки','Фурина · 8 ноября'],['Сундуков открыто','1 240','за год'],['Главный персонаж','Райдэн','в 78% боёв'],['Квестов пройдено','64','сюжетных и мировых']],fun:['Собрано примогемов','18 400','это 115 молитв'],p:['Везунчик Тейвата','5★ с 12-й крутки']},
+ 'Mobile Legends':{k:'матчей',b:'1 530',s:[['54%','побед'],['Мифический','лучший ранг'],['4,1','KDA'],['612 ч','в игре']],lt:'Твои герои',ls:'За кого играл чаще всего',li:['Фанни','Лейла','Чу','Тигрил','Эйдора'],lu:'матчей',
+   f:[['Лучший матч','MVP · 14/1/8','Фанни · 3 мая'],['Лучший тиммейт','Den_ML','71% побед в пати'],['Маниаков','37','за год'],['Серия побед','15','в рейтинге']],fun:['Это как','4 матча','каждый день года'],p:['Фанни-мейнер','37 маниаков за год']},
+ 'Warface':{k:'матчей',b:'2 140',s:[['1,62','K/D'],['56%','побед'],['85','ранг'],['420 ч','в игре']],lt:'Твои классы',ls:'Кем играл чаще всего',li:['Штурмовик','Снайпер','Медик','Инженер','СЭД'],lu:'матчей',lv:[980,520,310,220,110],
+   f:[['Лучший матч','42 убийства','РМ · 19 марта'],['Любимое оружие','AK-Alfa','29% убийств'],['Лучший тиммейт','Sergo_WF','63% побед'],['Спецоперации','68 пройдено','«Марс» — 12 раз']],fun:['Это как','17 суток','без перерыва в бою'],p:['Штурмовик года','K/D 1,62 в рейтинговых']},
+ 'Публичный Telegram-канал':{k:'новых подписчиков',b:'+4 820',s:[['12 400','подписчиков'],['3,8 тыс.','охват поста'],['18%','ER'],['312','постов']],lt:'Лучшие посты',ls:'Что смотрели больше всего',li:['Розыгрыш','Подборка недели','Новость дня','Пост про скидки','Мем пятницы'],lu:'просмотров',lv:[48200,31400,22100,18400,12600],
+   f:[['Пост года','48 200 просмотров','14 марта'],['Лучший день','пятница','больше всего репостов'],['Рост за год','+64%','подписчиков'],['Лучшее время','19:00','максимум просмотров']],fun:['Посты посмотрели','1,2 млн раз','почти вся Казань'],p:['Медиамагнат','+64% подписчиков за год']},
+ 'Мой Telegram-канал':{k:'подписчиков',b:'8 900',s:[['+2 140','новых'],['−412','отписок'],['22%','ER'],['186','постов']],lt:'Лучшие посты',ls:'Что зашло аудитории',li:['Гайд по …','Личная история','Опрос','Разбор кейса','Анонс'],lu:'просмотров',lv:[31400,22800,18200,12400,9100],
+   f:[['Пост года','31 400 просмотров','8 сентября'],['Больше всего репостов','1 120','«Гайд по …»'],['Реакций за год','48 600','больше всего ❤️'],['Пиковый день','+1 240','после рекламы 2 июня']],fun:['Реакций хватит','на 133 в день','каждый день года'],p:['Голос аудитории','ER 22% — выше рынка']},
+ 'Боты Telegram':{k:'пользователей',b:'6 420',s:[['+3 100','новых'],['148 000','сообщений'],['/start','частая команда'],['41%','вернулись через неделю']],lt:'Команды',ls:'Что нажимают чаще всего',li:['/start','/menu','/order','/help','/stats'],lu:'раз',lv:[6420,4810,2140,980,412],
+   f:[['Пиковый день','2 140 сообщений','1 сентября'],['Самый преданный','@ivan_k','1 240 сообщений'],['Средняя сессия','3,4 мин','на пользователя'],['Ошибок','0,4%','от всех запросов']],fun:['Бот ответил','148 000 раз','и ни разу не устал'],p:['Ботовод','6 420 человек пользуются твоим ботом']},
+ 'Моя страница ВК':{k:'лайков получено',b:'8 420',s:[['146','постов и историй'],['+48','новых друзей'],['312','комментариев'],['1 240','просмотров историй']],lt:'Самые активные друзья',ls:'Кто лайкал больше всех',li:['Аня Петрова','Максим К.','Лера','Дима С.','Олег'],lu:'лайков',lv:[412,318,240,176,98],
+   f:[['Пост года','612 лайков','фото с моря · 18 июля'],['Больше всего комментариев','148','пост о переезде'],['Лучший день','воскресенье','больше всего лайков'],['День рождения','86 поздравлений','на стене']],fun:['Это как','23 лайка','каждый день года'],p:['Звезда ленты','612 лайков на одном посте']},
+ 'Сообщество ВК':{k:'новых подписчиков',b:'+2 860',s:[['18 400','подписчиков'],['4,2 тыс.','охват поста'],['6,8%','ER'],['412','постов']],lt:'Лучшие посты',ls:'Что зашло подписчикам',li:['Розыгрыш','Подборка','Новость','Опрос','Мем'],lu:'просмотров',lv:[38200,24100,18600,12400,9800],
+   f:[['Пост года','38 200 просмотров','11 апреля'],['Охват за год','1,7 млн','больше Новосибирска'],['Лучший день','среда','максимум охвата'],['Активный участник','Ирина М.','312 комментариев']],fun:['Охват — как','население Новосибирска','1,7 млн'],p:['Админ года','+2 860 подписчиков']},
+ 'Беседы и сообщения ВК':chatsTpl(['Одногруппники','Семья','Работа','Футбол по средам','Лучшие друзья']),
+ 'VK Видео':{k:'часов просмотра',b:'312',s:[['1 840','видео'],['46','подписок'],['18 мин','средняя длина'],['62%','досматриваешь']],lt:'Твои темы',ls:'Что смотрел больше всего',li:['Подкасты','Игры','Авто','Кино','Юмор'],lu:'ч',lv:[96,72,54,40,30],
+   f:[['Канал года','«Мастерская Пети»','86 часов'],['Самое долгое видео','3 ч 12 мин','разбор матча'],['Пиковый месяц','январь','42 часа'],['Любимое время','22:00','перед сном']],fun:['Это как','156 фильмов','по 2 часа'],p:['Видео-гурман','62% видео досмотрены до конца']},
+ 'VK Клипы':{k:'клипов просмотрено',b:'48 200',s:[['132 ч','в клипах'],['2 140','лайков'],['312','сохранено'],['86','отправил друзьям']],lt:'Темы года',ls:'Что листал больше всего',li:['Юмор','Еда','Животные','Музыка','Спорт'],lu:'клипов',lv:[14200,9800,8100,6200,4100],
+   f:[['Самый долгий залип','2 ч 40 мин','31 декабря'],['Любимый автор','@funny_cats','1 240 клипов'],['Пиковое время','23:30','перед сном'],['Пересмотрен','14 раз','«Кот и огурец»']],fun:['Если листать подряд','5,5 суток','без остановки'],p:['Повелитель свайпа','48 200 клипов за год']},
+ 'VK Музыка':mus(['Баста','Zivert','Miyagi','Artik & Asti','Сплин'],'«Пыяла»'),
+ 'YouTube':{k:'просмотров',b:'184 000',s:[['+2 140','подписчиков'],['48','видео'],['6 400 ч','время просмотра'],['4,8%','CTR']],lt:'Твои видео',ls:'Что смотрели больше всего',li:['Топ-10 лайфхаков','Влог из Казани','Обзор телефона','Нарезка стрима','Shorts про кота'],lu:'просмотров',lv:[62000,38000,24000,18000,12000],
+   f:[['Видео года','62 000 просмотров','«Топ-10 лайфхаков»'],['Shorts года','128 000 просмотров','12 мая'],['Активный зритель','@vova_tube','86 комментариев'],['Лучший день','суббота','больше всего просмотров']],fun:['Твои видео смотрели','267 суток','без перерыва'],p:['Ютубер на взлёте','+2 140 подписчиков']},
+ 'TikTok':{k:'минут в TikTok',b:'41 200',s:[['18 400','лайков поставил'],['86','видео опубликовал'],['1,2 млн','просмотров твоих видео'],['23:40','любимое время']],lt:'Темы ленты',ls:'Что тебе показывали чаще',li:['Юмор','Танцы','Еда','Животные','Лайфхаки'],lu:'видео',lv:[8400,6200,5100,4200,3100],
+   f:[['Видео года','412 000 просмотров','3 мая'],['Самый долгий залип','3 ч 15 мин','1 января'],['Любимый автор','@funny_cats','2 140 видео'],['Твой звук','использован 6 раз','в твоих видео']],fun:['Это как','28 суток','в ленте TikTok'],p:['Король рекомендаций','1,2 млн просмотров твоих видео']},
+ 'Instagram':{k:'лайков получено',b:'12 400',s:[['64','публикации'],['312','историй'],['+410','подписчиков'],['48 мин','в день']],lt:'Самые активные подписчики',ls:'Кто лайкал чаще всего',li:['anya.p','max_k','lera.photo','dima.s','oleg_k'],lu:'лайков',
+   f:[['Пост года','1 240 лайков','море · 20 июля'],['Рилс года','86 000 просмотров','«Утро в горах»'],['Лучшая история','2 400 просмотров','Новый год'],['Частый тег','#казань','48 раз']],fun:['В приложении','12 суток','за год'],p:['Икона ленты','рилс на 86 000 просмотров']},
+ 'MAX':chatsTpl(['Семья','Работа','Двор','Друзья','Школа']),
+ 'Одноклассники':{k:'«классов» получено',b:'4 820',s:[['86','заметок'],['412','фото'],['+38','друзей'],['24','группы']],lt:'Самые активные друзья',ls:'Кто ставил «классы» чаще',li:['Мама','Тётя Лена','Серёжа','Галина П.','Коля'],lu:'«классов»',
+   f:[['Фото года','312 «классов»','юбилей мамы'],['Подарков получено','48','12 — на день рождения'],['Любимая группа','«Рецепты бабушки»','212 визитов'],['Лучший день','воскресенье','больше всего активности']],fun:['Это как','13 «классов»','каждый день'],p:['Душа «Одноклассников»','312 «классов» на одном фото']},
+ 'Twitch':{k:'часов стримов',b:'412',s:[['86','стримов'],['+1 840','фолловеров'],['142','средний онлайн'],['2 140','пик зрителей']],lt:'Категории',ls:'Что стримил больше всего',li:['Counter-Strike 2','Just Chatting','Dota 2','Minecraft','GTA V'],lu:'ч',lv:[180,96,64,40,32],
+   f:[['Лучший стрим','2 140 зрителей','31 декабря'],['Топ-донатер','@vasya_don','12 400 ₽'],['Самый верный зритель','@nightowl','86 стримов'],['Клип года','48 000 просмотров','«Эйс на мираже»']],fun:['Это как','17 суток','в эфире без перерыва'],p:['Стример года','+1 840 фолловеров']},
+ 'Discord':{k:'сообщений',b:'31 400',s:[['24','сервера'],['412 ч','в голосовых'],['1 840','реакций'],['86','друзей']],lt:'Твои серверы',ls:'Где сидел больше всего',li:['Друзья CS2','Мемы','Учёба','Клан','Музыка'],lu:'сообщений',lv:[14200,6400,4100,3200,1800],
+   f:[['Сервер года','«Друзья CS2»','14 200 сообщений'],['Голосовой марафон','9 ч 40 мин','1 января'],['Любимый эмодзи','😂','2 140 раз'],['Частый собеседник','Dima','6 400 сообщений']],fun:['В голосовых','17 суток','почти две с половиной недели'],p:['Житель голосовых','412 часов в голосовых каналах']},
+ 'Дзен':{k:'дочитываний',b:'48 200',s:[['86','статей'],['+3 120','подписчиков'],['1,2 млн','показов'],['62%','дочитывают']],lt:'Лучшие статьи',ls:'Что читали дольше всего',li:['Как я переехал','10 ошибок новичка','Обзор книги','Рецепт недели','История из детства'],lu:'дочитываний',lv:[12400,8100,6200,4800,3100],
+   f:[['Статья года','12 400 дочитываний','«Как я переехал»'],['Лучший месяц','март','+640 подписчиков'],['Среднее время чтения','3 мин 40 с','на статью'],['Комментариев','2 840','за год']],fun:['Тебя читали','3 года','если сложить время'],p:['Автор, которого дочитывают','62% — выше среднего']},
+ 'Pinterest':{k:'пинов сохранено',b:'2 840',s:[['42','доски'],['86 ч','в приложении'],['Интерьер','любимая тема'],['312','новых идей']],lt:'Твои доски',ls:'Что собирал больше всего',li:['Интерьер','Рецепты','Одежда','Татуировки','Путешествия'],lu:'пинов',lv:[840,520,410,280,190],
+   f:[['Доска года','«Интерьер»','840 пинов'],['Твой популярный пин','12 400 сохранений','кухня в сканди-стиле'],['Пиковый месяц','март','312 пинов'],['Любимое время','22:00','вечернее вдохновение']],fun:['Если распечатать пины','альбом на 236 страниц','по 12 на лист'],p:['Охотник за идеями','2 840 сохранённых пинов']},
+ 'Яндекс Музыка':mus(['Artik & Asti','Баста','Zivert','Miyagi','Макс Корж'],'«Пыяла»'),'Звук':mus(['Баста','Zivert','JONY','Мот','ANNA ASTI'],'«Пыяла»'),
+ 'Spotify':mus(['The Weeknd','Imagine Dragons','Billie Eilish','Dua Lipa','Eminem'],'«Blinding Lights»'),'YouTube Music':mus(['Miyagi','Скриптонит','The Weeknd','Zivert','Баста'],'«Пыяла»'),
+ 'Apple Music':mus(['The Weeknd','Lana Del Rey','Drake','Taylor Swift','Arctic Monkeys'],'«Blinding Lights»'),
+ 'Кинопоиск':vid(['«Слово пацана»','«Мастер и Маргарита»','«Дюна 2»','«Чебурашка»','«Оппенгеймер»']),'Okko':vid(['«Дюна 2»','«Оппенгеймер»','«Чебурашка»','«Холоп 2»','«Аватар 2»']),
+ 'Иви':vid(['«Холоп 2»','«Чебурашка»','«Ёлки»','«Майор Гром»','«Бременские музыканты»']),'Wink':vid(['«Слово пацана»','«Ёлки»','«Майор Гром»','«Чебурашка»','«Холоп 2»']),
+ 'Литрес':books,'Яндекс Книги':books,
+ 'Strava':sportKm,'Garmin':sportKm,'Polar':sportKm,'Apple Здоровье':sportSt,'Mi Fitness':sportSt,'Huawei Здоровье':sportSt,'Samsung Health':sportSt,'Zepp':sportSt,'Health Connect':sportSt,
+ 'hh.ru':jobs,'Хабр Карьера':jobs,'Kwork':free,'FL.ru':free,'Stepik':learn,'Яндекс Практикум':learn,'Skillbox':learn,
+ 'GitHub':{k:'коммитов',b:'1 248',s:[['86','репозиториев'],['212','дней с коммитами'],['JavaScript','главный язык'],['64','pull request']],lt:'Твои языки',ls:'На чём писал больше всего',li:['JavaScript','Python','TypeScript','Go','SQL'],lu:'коммитов',lv:[520,310,210,120,88],
+   f:[['Самая длинная серия','48 дней','подряд с коммитами'],['Проект года','analyzer-site','412 коммитов'],['Продуктивный день','вторник','больше всего коммитов'],['Звёзд получено','214','на твоих проектах']],fun:['Это как','3,4 коммита','каждый день года'],p:['Коммит-машина','48 дней подряд с коммитами']},
+ 'LinkedIn':{k:'новых контактов',b:'+312',s:[['48','публикаций'],['18 400','просмотров постов'],['86','просмотров профиля в месяц'],['24','рекомендации']],lt:'Лучшие посты',ls:'Что зашло сети',li:['Новая работа','Кейс проекта','Советы новичкам','Итоги года','Конференция'],lu:'просмотров',lv:[6200,4100,3200,2800,2100],
+   f:[['Пост года','6 200 просмотров','«Новая работа»'],['Самый активный месяц','сентябрь','+64 контакта'],['Навык года','Product management','12 подтверждений'],['Рекрутеров','18','написали первыми']],fun:['Твоя сеть','как зал на 312 человек','больше школьного актового'],p:['Нетворкинг-гуру','+312 контактов за год']},
+ 'Duolingo':{k:'дней ударного режима',b:'312',s:[['48 200','очков опыта'],['Английский','главный язык'],['1 840','уроков'],['Алмазная','лучшая лига']],lt:'Твои языки',ls:'Что учил больше всего',li:['Английский','Испанский','Немецкий','Японский','Французский'],lu:'уроков',lv:[1240,320,180,60,40],
+   f:[['Лучший день','2 140 XP','1 января'],['Новых слов','2 860','за год'],['Любимое время','07:30','утренний урок'],['Идеальных уроков','412','без единой ошибки']],fun:['Сова гордится','312 дней','без пропусков'],p:['Полиглот','312 дней подряд — сова довольна']},
+ 'Т-Инвестиции':broker,'Сбер Инвестиции':broker,'Альфа-Инвестиции':broker,'Финам':broker,'БКС':broker,
+ 'Московская биржа':{...broker,k:'бумаг в избранном',b:'24',p:['Биржевой аналитик','24 бумаги на радаре']},
+ 'Binance':crypto,'Bybit':crypto,'OKX':crypto,
+ 'Google Takeout':dataTpl(['Google Фото','Gmail','YouTube','Диск','Карты'],'Казань'),'Яндекс ID':dataTpl(['Музыка','Диск','Почта','Такси','Карты'],'Казань'),
+ 'Данные Apple ID':dataTpl(['iCloud Фото','App Store','Apple Music','Сообщения','Заметки'],'Казань'),'Mi аккаунт':dataTpl(['Галерея','Заметки','Mi Fitness','Контакты','Резервные копии'],'Казань'),
+ 'Экранное время iPhone':screen,'Цифровое благополучие':screen,
+ 'Почта':{k:'писем получено',b:'14 200',s:[['3 120','рассылок'],['412','чеков'],['86 000 ₽','по чекам'],['64','подписки']],lt:'Кто пишет больше всех',ls:'Самые настойчивые отправители',li:['Ozon','Wildberries','Госуслуги','Т-Банк','Яндекс'],lu:'писем',lv:[1240,980,412,380,310],
+   f:[['Самый настойчивый','Ozon','1 240 писем'],['Можно отписаться от','38 рассылок','ни разу не открывал'],['Самый дорогой чек','42 000 ₽','ноутбук · март'],['Пиковый день','29 ноября','чёрная пятница']],fun:['Входящих хватит','на 39 писем','каждый день'],p:['Повелитель «Входящих»','14 200 писем и ни одного пропуска']},
+ 'Госуслуги':{k:'уведомлений',b:'64',s:[['12','заявлений'],['4','штрафа оплачено'],['3','записи к врачу'],['0 ₽','долгов']],lt:'Твои услуги',ls:'Чем пользовался чаще всего',li:['Запись к врачу','Штрафы ГИБДД','Налоги','Справки','Паспорт'],lu:'раз',lv:[6,4,3,2,1],
+   f:[['Самая быстрая услуга','15 минут','справка онлайн'],['Сэкономлено','4 визита','в ведомства'],['Штрафы со скидкой','4 из 4','оплачены за 20 дней'],['Лучший месяц','март','5 заявлений']],fun:['Сэкономил','≈ 12 часов','на очередях'],p:['Цифровой гражданин','0 ₽ долгов']}
+};
 
 // ---------- В РАЗРАБОТКЕ (+ экран разрешения для входа через аккаунт) ----------
 // ▼ Когда зарегистрируешь приложение у сервиса (например, VK ID), впиши сюда адрес страницы входа — кнопка начнёт переводить на сайт сервиса.
@@ -782,9 +955,24 @@ E.dev=()=>{
   if(can){$('#ok').onchange=e=>$('#go').setAttribute('aria-disabled',!e.target.checked);
     $('#go').onclick=()=>{if(oa&&OAUTH[X.name]){location.href=OAUTH[X.name];return}
       err(oa?`Переход на ${X.dom} заработает, когда приложение Анализатора будет зарегистрировано в «${X.name}». Нажми «Хочу этот сервис» — сообщим о запуске.`:`Подключение «${X.name}» ещё в разработке. Нажми «Хочу этот сервис» — сообщим, когда запустим.`)}}
-  const plan=YEAR[X.cat.id]||[];
-  $('#res').innerHTML=`<section class="year"><h2>Итоги года «${esc(X.name)}»<span class="badge-p">PREMIUM · скоро</span></h2><p style="margin:0 0 12px;opacity:.9">Что покажем, когда подключим сервис:</p>
-    <div class="yg">${plan.map(p=>`<div class="yc"><i class="ti ti-sparkles" aria-hidden="true"></i><b style="font-size:17px">${esc(p)}</b></div>`).join('')}</div></section>`;
+  const p=PLANS[X.name];
+  if(!p){const plan=YEAR[X.cat.id]||[];$('#res').innerHTML=`<section class="year"><h2>Итоги «${esc(X.name)}»<span class="badge-p">PREMIUM · скоро</span></h2><div class="yg">${plan.map(q=>`<div class="yc"><i class="ti ti-sparkles" aria-hidden="true"></i><b style="font-size:17px">${esc(q)}</b></div>`).join('')}</div></section>`;$('#res').style.display='grid';return}
+  const lv=p.lv||LV,r=rnd(X.name.length*53+7),mv=MS.map((_,i)=>Math.round(40+r()*60+(i===0||i===11?30:0))),mh=mv.indexOf(Math.max(...mv));
+  STORY=()=>[
+    {type:'cover',title:`Твой ${YR} в «${X.name}»`,kicker:p.k,big:p.b,stats:p.s},
+    {type:'persona',title:'Твоё звание',name:p.p[0],why:p.p[1],badges:[p.f[0][0]+': '+p.f[0][1],p.fun[0]+' '+p.fun[1]]},
+    {type:'list',title:p.lt,sub:p.ls,items:p.li.map((n,i)=>({name:n,sub:nf(lv[i])+' '+p.lu,bar:lv[i]/lv[0]}))},
+    {type:'facts',title:'Твои рекорды',cards:p.f.map(([l,v,s])=>({l,v,s}))},
+    {type:'chart',title:'Твой год по месяцам',sub:'Активность по месяцам',vals:mv,labels:MS,hi:mh,stats:[[MN[mh],'самый активный месяц',''],[p.fun[1],p.fun[0].toLowerCase(),p.fun[2]],[p.s[0][0],p.s[0][1],''],[p.s[1][0],p.s[1][1],'']]},
+    {type:'grid',title:`Мой ${YR}`,cells:[[p.k,p.b],[p.s[0][1],p.s[0][0]],[p.s[1][1],p.s[1][0]],[p.s[2][1],p.s[2][0]],['звание',p.p[0]],[p.lt.toLowerCase(),p.li[0]],[p.f[0][0].toLowerCase(),p.f[0][1]],[p.s[3][1],p.s[3][0]]]}];
+  $('#res').innerHTML=`<section class="year"><h2>Итоги «${esc(X.name)}»<span class="badge-p">PREMIUM · скоро</span></h2>
+    <p style="margin:0 0 12px;opacity:.92">Когда подключим сервис, итоги будут такими. Цифры ниже — <b>пример</b>.</p>
+    <div class="yg"><div class="yc" style="grid-column:1/-1;background:#ffffff2e"><i class="ti ti-award" aria-hidden="true"></i><small>Звание, например</small><b style="font-size:clamp(22px,3vw,32px)">Ты — ${esc(p.p[0])}</b><span>${esc(p.p[1])}</span></div>
+      <div class="yc"><i class="ti ti-chart-bar" aria-hidden="true"></i><small>Главное</small><b>${esc(p.b)} ${esc(p.k)}</b></div>
+      <div class="yc"><i class="ti ti-list-numbers" aria-hidden="true"></i><small>${esc(p.lt)}</small><b>${esc(p.li.slice(0,3).join(', '))}</b></div>
+      ${p.f.map(([l,v,s])=>`<div class="yc"><i class="ti ti-trophy" aria-hidden="true"></i><small>${esc(l)}</small><b>${esc(v)}</b><span>${esc(s)}</span></div>`).join('')}
+      <div class="yc"><i class="ti ti-mood-smile" aria-hidden="true"></i><small>${esc(p.fun[0])}</small><b>${esc(p.fun[1])}</b><span>${esc(p.fun[2])}</span></div></div>
+    <button type="button" class="sbtn" id="storygo"><i class="ti ti-photo" aria-hidden="true"></i>Пример итогов в картинках</button></section>`;
   $('#res').style.display='grid';
 };
 // загрузка внешнего скрипта (Excel)
