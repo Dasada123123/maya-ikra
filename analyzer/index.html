@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Анализатор — статистика всего, чем ты пользуешься</title>
+<meta name="description" content="Анализатор игр, маркетплейсов, банков, соцсетей, Telegram-каналов и других сервисов: статистика, итоги года, сравнения.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+/* VOICE: витрина сервисов, уверенно и чисто; IDEA: каталог-табло «всё о тебе»; PICTURE: мозаика категорий
+   COLOUR: тёплый белый + графит, кобальт как акцент, у каждой категории свой цвет; TYPE: Unbounded + Manrope; LAYOUT: шапка, мозаика, липкое меню, секции-сетки */
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ed,#101114);--card:light-dark(#ffffff,#1a1c21);--ink:light-dark(#121417,#f1f1f3);--mut:light-dark(#5e6370,#9a9fab);
+  --line:light-dark(#e2dfd7,#2a2d34);--acc:#2f5bff;--acc2:#1f44d6;--soft:light-dark(#eceae3,#16181c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;background:
+  radial-gradient(700px 420px at 95% 0,#2f5bff2e 0,transparent 65%),radial-gradient(600px 420px at 0 18%,#ff5a1f24 0,transparent 65%),
+  radial-gradient(700px 500px at 100% 55%,#8a3ffc1f 0,transparent 65%),radial-gradient(700px 500px at 0 85%,#0f9d581c 0,transparent 65%),var(--bg);background-attachment:fixed}
+h1,h2,h3{font-family:Unbounded,Manrope,sans-serif;font-weight:700;line-height:1.08;margin:0;text-wrap:balance}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+button,input{font:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="logo" viewBox="0 0 64 64">
+    <polygon fill="#16206b" points="12,6 64,6 64,56 56,64 4,64 4,16"/>
+    <polygon fill="#2f5bff" points="10,2 60,2 60,52 52,60 2,60 2,12"/>
+    <polygon fill="#7f9bff" points="10,2 60,2 56,6 12,6 6,13 6,56 2,60 2,12"/>
+    <polygon fill="#fff" points="31,12 51,54 42,54 31,31 20,54 11,54"/>
+    <polygon fill="#2f5bff" points="31,38 35,47 27,47"/>
+  </symbol></defs></svg>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:4px;background:linear-gradient(90deg,#ff5a1f,#ffb000,#0f9d58,#229ed9,#2f5bff,#8a3ffc,#e0245e,#ff5a1f)}
+.top .wrap{display:flex;align-items:center;gap:16px;height:64px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.logo svg{width:34px;height:34px}
+.logo b{font:700 18px Unbounded,sans-serif;letter-spacing:-.01em}
+.srch{flex:1;max-width:460px;margin-left:auto;position:relative}
+.srch i{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:18px}
+.srch input{width:100%;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px 0 42px;font-size:16px}
+.tlink{font-weight:600;font-size:14px;text-decoration:none;color:var(--mut);white-space:nowrap}
+@media(max-width:600px){.top .wrap{height:auto;padding-block:10px;flex-wrap:wrap}.srch{order:3;flex-basis:100%;max-width:none}.tlink{margin-left:auto}}
+</style>
+<header class="top"><div class="wrap">
+  <a class="logo" href="#" aria-label="Анализатор"><svg><use href="#logo"/></svg><b>Анализатор</b></a>
+  <label class="srch"><i class="ti ti-search" aria-hidden="true"></i><input id="q" type="search" placeholder="Найти сервис: Ozon, Сбер, Dota 2…" autocomplete="off" aria-label="Поиск сервиса"></label>
+  <a class="tlink" href="#support">Поддержка</a>
+</div></header>
+
+<style>
+.hero{padding:clamp(28px,5vw,64px) 0 clamp(20px,3vw,36px)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero h1{font-size:clamp(32px,4.6vw,52px);letter-spacing:-.02em}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,#2f5bff,#8a3ffc 45%,#ff2d55 80%,#ff5a1f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:18px;color:var(--mut);max-width:520px;margin:16px 0 22px}
+.nums{display:flex;flex-wrap:wrap;gap:24px}
+.nums div{display:grid;padding:10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line)}.nums div:nth-child(1){border-top:4px solid #2f5bff}.nums div:nth-child(2){border-top:4px solid #ff5a1f}.nums div:nth-child(3){border-top:4px solid #0f9d58}.nums b{font:700 28px Unbounded,sans-serif}.nums span{font-size:14px;color:var(--mut)}
+.mos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;grid-auto-flow:dense}
+.mt{position:relative;aspect-ratio:1/1;border:0;border-radius:18px;background:var(--c);color:#fff;text-align:left;padding:14px;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;transition:transform .2s}
+.mt:hover{transform:translateY(-3px)}
+.mt::after{content:"";position:absolute;right:-30%;bottom:-30%;width:80%;height:80%;border-radius:50%;background:#ffffff1f}
+.mt i{font-size:28px;position:relative;z-index:1}
+.mt b{font-size:14px;line-height:1.2;position:relative;z-index:1}
+.mt small{font-size:12px;opacity:.85;position:relative;z-index:1}
+.mt.big{grid-column:span 2;aspect-ratio:auto}
+@media(min-width:481px){.mt.wide{grid-column:span 2;aspect-ratio:auto;min-height:130px}}
+@media(max-width:860px){.hero .wrap{grid-template-columns:1fr}.mos{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:480px){.mos{grid-template-columns:repeat(3,minmax(0,1fr))}.mt{border-radius:14px;padding:10px}.mt i{font-size:22px}.mt b{font-size:12px}.mt small{display:none}.mt.big{grid-column:span 2}.mt.ph{grid-column:span 2;aspect-ratio:auto}}
+</style>
+<section class="hero"><div class="wrap">
+  <div>
+    <h1>Анализ всего, чем ты <em>пользуешься</em></h1>
+    <p class="lead">Игры, маркетплейсы, банки, Telegram, ВКонтакте и другие сервисы — статистика по датам, лучшие периоды, сравнения и итоги года в одном месте.</p>
+    <div class="nums"><div><b id="nS">0</b><span>сервисов</span></div><div><b id="nC">0</b><span>категорий</span></div><div><b id="nL">0</b><span>уже работают</span></div></div>
+  </div>
+  <div class="mos" id="mos" aria-label="Категории"></div>
+</div></section>
+
+<style>
+.menu{position:sticky;top:64px;z-index:15;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.menu .wrap{display:flex;gap:8px;overflow-x:auto;padding-block:10px;scrollbar-width:none}.menu .wrap::-webkit-scrollbar{display:none}
+.chip{flex:none;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--c,var(--acc)) 35%,var(--line));background:color-mix(in srgb,var(--c,var(--acc)) 10%,var(--card));color:var(--ink);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.chip i{font-size:17px;color:var(--c,var(--acc))}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.chip.on i{color:inherit}
+.filt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:22px 0 4px}
+.filt span{font-size:14px;color:var(--mut);margin-right:4px}
+.mf{height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mut);font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.mf.on{border-color:var(--acc);color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}
+@media(max-width:600px){.menu{top:0;position:relative}}
+</style>
+<nav class="menu" aria-label="Категории"><div class="wrap" id="chips"></div></nav>
+
+<main class="wrap">
+  <div class="filt" id="filt"><span>Как подключается:</span></div>
+  <style>
+  .sec{padding:30px 0 10px;scroll-margin-top:130px}
+  .sh{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+  .sh .ic{width:44px;height:44px;border-radius:12px;background:var(--c);color:#fff;display:grid;place-items:center;font-size:24px;flex:none}
+  .sh h2{font-size:clamp(22px,2.6vw,28px)}
+  .sh p{margin:2px 0 0;color:var(--mut);font-size:14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+  .sv{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:10px;text-align:left;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 13%,var(--card)) 0,var(--card) 86px);border:1px solid color-mix(in srgb,var(--c) 30%,var(--line));border-top:5px solid var(--c);border-radius:16px;padding:16px;cursor:pointer;color:var(--ink);text-decoration:none;transition:border-color .15s,transform .15s,box-shadow .15s}
+  .sv:hover{border-color:var(--c);transform:translateY(-3px);box-shadow:0 12px 28px -14px var(--c)}
+  .tg.prem{background:#ff55001a;color:#e04a00}
+  .sec{position:relative}
+  .sec::before{content:"";position:absolute;inset:8px -2vw 0;z-index:-1;border-radius:28px;background:radial-gradient(600px 220px at 0 0,color-mix(in srgb,var(--c) 14%,transparent),transparent 70%)}
+  .sv .hd{display:flex;align-items:center;gap:12px}
+  .mono{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font:700 16px Unbounded,sans-serif;color:#fff;background:var(--c);flex:none;letter-spacing:-.02em}
+  .sv h3{font:700 16px Manrope,sans-serif}
+  .mono{position:relative;overflow:visible}
+  .mono img{border-radius:inherit}
+  .bdg{position:absolute;right:-6px;bottom:-6px;width:22px;height:22px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-size:13px;box-shadow:0 0 0 2px var(--card);z-index:2}
+  .mono img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:8px;background:#fff;opacity:0}
+  .mono.hasimg img{opacity:1}.mono.hasimg{box-shadow:inset 0 0 0 1px var(--line)}
+  .sv .d{font-size:14px;color:var(--mut);margin:0;flex:1}
+  .tags{display:flex;flex-wrap:wrap;gap:6px}
+  .tg{font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--soft);color:var(--mut);display:inline-flex;align-items:center;gap:4px}
+  .tg.live{background:#16a34a1a;color:#15803d}
+  .tg.soon{background:color-mix(in srgb,var(--acc) 10%,transparent);color:var(--acc)}
+  .sv.add{border-style:dashed;align-items:center;justify-content:center;text-align:center;color:var(--mut);min-height:150px}
+  .sv.add i{font-size:28px}
+  .empty{padding:40px 0;color:var(--mut);text-align:center;display:none}
+  @media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sv{padding:12px;gap:8px;border-radius:14px}
+    .sv .hd{flex-direction:column;align-items:flex-start;gap:8px}.mono{width:40px;height:40px;font-size:14px}.sv h3{font-size:15px}
+    .sv .d{font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tg{font-size:11px;padding:2px 6px}.sv.add{min-height:120px}
+    .sec{padding-top:22px}.filt{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.filt .mf,.filt span{flex:none}}
+  </style>
+  <div id="cats"></div>
+  <p class="empty" id="empty">Ничего не нашлось. <a href="#support">Предложи сервис</a> — добавим.</p>
+</main>
+
+<style>
+.how{margin:46px 0 0;padding:clamp(24px,4vw,44px) 0;background:radial-gradient(700px 300px at 0 0,#2f5bff55,transparent 70%),radial-gradient(700px 300px at 100% 100%,#ff2d5544,transparent 70%),#121417;color:#f1f1f3}
+.how h2{font-size:clamp(24px,3vw,34px);margin-bottom:22px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}
+.st{border:1px solid color-mix(in srgb,var(--bg) 20%,transparent);border-radius:16px;padding:18px;background:linear-gradient(150deg,color-mix(in srgb,var(--sc) 35%,transparent),transparent 70%);border-top:4px solid var(--sc)}
+.st:nth-child(1){--sc:#229ed9}.st:nth-child(2){--sc:#8a3ffc}.st:nth-child(3){--sc:#0f9d58}.st:nth-child(4){--sc:#ffb000}.st:nth-child(5){--sc:#ff2d55}
+.st i{font-size:28px;color:var(--sc)}.st h3{font:700 17px Manrope,sans-serif;margin:10px 0 6px}.st p{margin:0;font-size:14px;opacity:.8}
+</style>
+<style>
+.buy{margin:40px 0 0}.buy .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.bc{border-radius:20px;padding:22px;color:#fff;position:relative;overflow:hidden}
+.bc::after{content:"";position:absolute;right:-50px;top:-50px;width:180px;height:180px;border-radius:50%;background:#ffffff1f}
+.bc h3{font-size:22px;margin:8px 0 6px}.bc p{margin:0 0 14px;opacity:.9;font-size:15px}
+.bc .pr{display:inline-block;font-weight:800;background:#ffffff26;border-radius:8px;padding:4px 10px;font-size:14px}
+.bc a{color:#fff}
+</style>
+<section class="buy" id="buy"><div class="wrap" id="buyw"></div></section>
+<section class="how" id="how"><div class="wrap">
+  <h2>Как сервисы подключаются</h2>
+  <div class="steps" id="steps"></div>
+</div></section>
+
+<style>
+.foot{padding:34px 0 46px;border-top:4px solid transparent;border-image:linear-gradient(90deg,#ff5a1f,#ffb000,#0f9d58,#229ed9,#2f5bff,#8a3ffc,#e0245e) 1}
+.foot .wrap{display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:flex-start}
+.sup{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;max-width:460px;flex:1 1 300px}
+.sup b{font:700 18px Unbounded,sans-serif}
+.mail{display:inline-flex;align-items:center;gap:8px;margin-top:8px;font-weight:700;color:var(--acc);text-decoration:none}
+.small{font-size:13px;color:var(--mut)}
+</style>
+<footer class="foot" id="support"><div class="wrap">
+  <div><a class="logo" href="#"><svg><use href="#logo"/></svg><b>Анализатор</b></a><p class="small" style="max-width:360px;margin-top:10px">Сайт не связан с сервисами из каталога. Названия принадлежат их владельцам. Данные подключаются только с твоего разрешения.</p></div>
+  <div class="sup"><b>Поддержка</b><p class="small" style="margin:6px 0 0">Ошибка, идея или нужен новый сервис — напиши.</p>
+    <a class="mail" href="mailto:analysesofyear@gmail.com"><i class="ti ti-mail" aria-hidden="true"></i>analysesofyear@gmail.com</a></div>
+</div></footer>
+
+<style>
+#dlg{position:fixed;inset:0;z-index:40;background:#0009;display:none;align-items:center;justify-content:center;padding:16px}
+.box{background:var(--card);color:var(--ink);border-radius:20px;max-width:520px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:24px;position:relative}
+.box .x{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:12px;border:0;background:var(--soft);color:var(--ink);font-size:20px;cursor:pointer}
+.box h3{font-size:22px;margin:14px 0 6px}
+.box ol{padding-left:20px;margin:12px 0}.box li{margin:6px 0}
+.cons{display:flex;gap:10px;align-items:flex-start;background:var(--soft);border-radius:12px;padding:12px;font-size:14px;margin:14px 0}
+.cons input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--acc)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:12px;border:0;background:var(--acc);color:#fff;font-weight:700;cursor:pointer;text-decoration:none;font-size:16px}
+.btn:hover{background:var(--acc2)}.btn[aria-disabled=true]{opacity:.45;pointer-events:none}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+</style>
+
+
+<script>
+// Общий каталог сервисов «Анализатора». Подключается на главной (index.html) и на странице сервиса (service.html).
+// Формат сервиса: [название, буквы, что покажет, способ подключения, домен (для логотипа)]
+window.AN=(function(){
+const MAIL='analysesofyear@gmail.com';
+const M={
+  open:{n:'Открытые данные',i:'ti-world',d:'Достаточно ника, ссылки или ID — сервис сам отдаёт публичную статистику.',s:['Вставляешь ник или ссылку на профиль','Анализатор берёт открытые данные сервиса','Получаешь статистику, графики и итоги года']},
+  oauth:{n:'Вход через аккаунт',i:'ti-key',d:'Ты входишь на сайте самого сервиса и нажимаешь «Разрешить». Доступ только на чтение, его можно отозвать.',s:['Нажимаешь «Подключить»','Входишь на сайте сервиса и разрешаешь доступ на чтение','Анализатор строит статистику, доступ можно отключить в любой момент']},
+  export:{n:'Загрузка файла',i:'ti-file-upload',d:'Скачиваешь свои данные или выписку в самом сервисе и загружаешь файл. Файл разбирается прямо в браузере и никуда не отправляется.',s:['Скачиваешь выгрузку или выписку в приложении сервиса','Загружаешь файл в анализатор','Файл обрабатывается на твоём устройстве']},
+  key:{n:'Ключ доступа',i:'ti-lock-access',d:'Создаёшь в личном кабинете ключ только для чтения и вставляешь его в анализатор.',s:['Создаёшь ключ «только чтение» в кабинете сервиса','Вставляешь ключ в анализатор','Ключ хранится только в твоём браузере']},
+  research:{n:'Ищем способ',i:'ti-flask',d:'У сервиса пока нет открытого доступа к данным. Ищем безопасный способ подключения.',s:['Нажми «Хочу этот сервис» — так мы поймём, что он нужен','Сообщим, когда появится способ подключения']}
+};
+// что войдёт в итоги года — по категориям
+const YEAR={
+  games:['Лучший тиммейт','Лучший ранг и звание','Лучшие матчи','Любимый герой, оружие или техника','Самый активный месяц','Самая длинная серия побед'],
+  market:['Траты за год, за период и за всё время','Самая дорогая покупка','Любимая категория','Сколько вернул'],
+  banks:['Траты за год, за период и за всё время','Самая затратная категория','Любимое место покупок','Самый дорогой месяц','Самая крупная покупка','Кэшбэк за год'],
+  tg:['Сколько сообщений за год','Самый активный собеседник','Во сколько чаще пишешь','Любимые слова','Самый болтливый месяц'],
+  vk:['Самые активные друзья и собеседники','Лучшие посты','Рост сообщества','Активные часы'],
+  social:['Самый активный собеседник или подписчик','Лучший пост или видео','Рост аудитории','Активные часы'],
+  media:['Топ треков, артистов или фильмов','Сколько часов слушал или смотрел','Любимый жанр','Самый «музыкальный» месяц'],
+  food:['Сколько заказов и трат','Любимое место и блюдо','Самый дорогой заказ','Самый «голодный» месяц'],
+  travel:['Сколько поездок и километров','Новые города','Самая дальняя поездка'],
+  sport:['Километры и шаги за год','Лучшая тренировка','Самый активный месяц'],
+  work:['Отклики и приглашения','Лучший месяц','Активность по дням'],
+  invest:['Доходность за год','Лучшая и худшая сделка','Самая частая бумага'],
+  phone:['Экранное время за год','Самое частое приложение','Сколько данных хранится']
+};
+const C=[
+ {id:'games',n:'Игры',i:'ti-device-gamepad-2',c:'#ff5a1f',d:'Матчи, рейтинг, пики, тиммейты',s:[
+  ['FACEIT','FC','ELO, уровень, тиммейты, итоги года','open','faceit.com'],
+  ['CS2 · Valve','CS','Premier, напарники, ранги по картам','open','counter-strike.net'],
+  ['Dota 2','D2','Звание, герои, тиммейты, лучшие матчи','open','dota2.com'],['Steam','ST','Часы в играх, библиотека, друзья','key','steampowered.com'],
+  ['PUBG Mobile','PM','Матчи, ранг, топ-1','research','pubgmobile.com'],['PUBG','PG','Матчи, урон, топ-1','key','pubg.com'],
+  ['Standoff 2','S2','Ранг, матчи, оружие','research','standoff2.com'],['Мир танков','МТ','Бои, процент побед, техника','key','tanki.su'],
+  ['Мир кораблей','МК','Бои, корабли, урон','key','korabli.su'],['Brawl Stars','BS','Трофеи, бойцы, режимы','key','brawlstars.com'],
+  ['Clash Royale','CR','Кубки, колоды, бои','key','clashroyale.com'],['Clash of Clans','CC','Ратуша, войны кланов','key','clashofclans.com'],
+  ['Roblox','RB','Игры, друзья, время','open','roblox.com'],['Genshin Impact','GI','Персонажи, прогресс','research','hoyoverse.com'],
+  ['Mobile Legends','ML','Ранг, герои, винрейт','research','mobilelegends.com'],['Warface','WF','Матчи, классы, оружие','research','warface.com']]},
+ {id:'market',n:'Маркетплейсы',i:'ti-shopping-bag',c:'#8a3ffc',d:'Покупки, траты, возвраты, продажи',s:[
+  ['Wildberries','WB','Траты по месяцам, выкупы и возвраты; для продавцов — продажи','export','wildberries.ru'],['Ozon','OZ','Заказы, траты, категории; для продавцов — кабинет','export','ozon.ru'],
+  ['Яндекс Маркет','ЯМ','История заказов и трат','export','market.yandex.ru'],['Авито','АВ','Объявления, просмотры, сделки','oauth','avito.ru'],
+  ['AliExpress','AE','Заказы, доставка, траты','export','aliexpress.ru'],['Мегамаркет','ММ','Заказы и бонусы','export','megamarket.ru'],
+  ['Lamoda','LA','Покупки одежды и возвраты','export','lamoda.ru'],['Золотое Яблоко','ЗЯ','Покупки и бонусы','export','goldapple.ru'],
+  ['Joom','JM','Заказы и траты','export','joom.ru'],['eBay','EB','Покупки и продажи','oauth','ebay.com']]},
+ {id:'banks',n:'Банки',i:'ti-building-bank',c:'#0f9d58',d:'Траты за год, период и всё время — по выписке',s:[
+  ['Сбер','СБ','Траты по категориям и месяцам','export','sberbank.ru'],['Т-Банк','ТБ','Расходы, кэшбэк, подписки','export','tbank.ru'],
+  ['Альфа-Банк','АБ','Траты и поступления','export','alfabank.ru'],['ВТБ','ВТ','Выписка по картам','export','vtb.ru'],
+  ['Газпромбанк','ГП','Расходы по категориям','export','gazprombank.ru'],['Озон Банк','ОБ','Траты и кэшбэк','export','finance.ozon.ru'],
+  ['Яндекс Пэй','ЯП','Покупки и кэшбэк','export','pay.yandex.ru'],['Совкомбанк','СК','Траты по карте «Халва»','export','sovcombank.ru'],
+  ['МТС Банк','МТ','Траты и кэшбэк','export','mtsbank.ru'],['Райффайзен','РФ','Выписка и категории','export','raiffeisen.ru'],['Россельхозбанк','РС','Выписка по картам','export','rshb.ru']]},
+ {id:'tg',n:'Telegram',i:'ti-brand-telegram',c:'#229ed9',d:'Каналы, личные чаты, группы, боты',s:[
+  ['Личные чаты Telegram','ЛЧ','Кто пишет больше, активные часы, любимые слова','export','telegram.org'],
+  ['Группы Telegram','ГР','Самые активные участники, пики активности','export','telegram.org'],
+  ['Весь Telegram-аккаунт','АК','Все чаты сразу: с кем общаешься больше всего','export','telegram.org'],
+  ['Публичный Telegram-канал','КН','Рост подписчиков, просмотры, ER','open','telegram.org'],
+  ['Мой Telegram-канал','МК','Статистика для админа канала','oauth','telegram.org'],
+  ['Боты Telegram','БТ','Пользователи и команды бота','key','telegram.org']]},
+ {id:'vk',n:'ВКонтакте',i:'ti-brand-vk',c:'#0077ff',d:'Страница, сообщества, беседы, видео',s:[
+  ['Моя страница ВК','СТ','Посты, лайки, друзья, активность','oauth','vk.com'],
+  ['Сообщество ВК','СО','Рост подписчиков, охваты, лучшие посты','oauth','vk.com'],
+  ['Беседы и сообщения ВК','БС','С кем переписываешься больше всего','export','vk.com'],
+  ['VK Видео','ВД','Просмотры и любимые каналы','research','vkvideo.ru'],
+  ['VK Клипы','КЛ','Просмотры клипов и время','research','vk.com'],
+  ['VK Музыка','VM','Что слушал и сколько','oauth','vk.com']]},
+ {id:'social',n:'Соцсети и мессенджеры',i:'ti-message-circle',c:'#e0245e',d:'Активность, охваты, переписки',s:[
+  ['WhatsApp','WA','Переписки: кто пишет больше, время, слова','export','whatsapp.com'],
+  ['YouTube','YT','Видео, просмотры, рост канала','open','youtube.com'],['TikTok','TT','Просмотры, лайки, время в приложении','export','tiktok.com'],
+  ['Instagram','IG','Публикации и активность','export','instagram.com'],['MAX','MX','Чаты и активность','research','max.ru'],
+  ['Одноклассники','ОК','Активность и группы','oauth','ok.ru'],['Twitch','TW','Стримы, зрители, часы','open','twitch.tv'],
+  ['Discord','DC','Серверы, сообщения, голос','export','discord.com'],['Дзен','ДЗ','Статьи и дочитывания','research','dzen.ru'],['Pinterest','PI','Пины и доски','export','pinterest.com']]},
+ {id:'media',n:'Музыка, кино и книги',i:'ti-headphones',c:'#ff2d55',d:'Прослушивания, просмотры, жанры',s:[
+  ['Яндекс Музыка','ЯМ','Топ треков и артистов за год','research','music.yandex.ru'],['Звук','ЗВ','Треки и артисты','research','zvuk.com'],
+  ['Spotify','SP','Топы, жанры, минуты','oauth','spotify.com'],['YouTube Music','YM','История прослушиваний','export','music.youtube.com'],
+  ['Apple Music','AM','Прослушивания','export','music.apple.com'],['Кинопоиск','КП','Оценки, жанры, часы фильмов','research','kinopoisk.ru'],
+  ['Okko','OK','Что смотрел и сколько','research','okko.tv'],['Иви','ИВ','История просмотров','research','ivi.ru'],['Wink','WK','Фильмы и ТВ','research','wink.ru'],
+  ['Литрес','ЛР','Прочитанные книги и часы','research','litres.ru'],['Яндекс Книги','ЯК','Чтение по дням','research','books.yandex.ru']]},
+ {id:'food',n:'Доставка и продукты',i:'ti-truck-delivery',c:'#f59e0b',d:'Заказы, поездки, траты',s:[
+  ['Яндекс Go','GO','Поездки, километры, траты','export','go.yandex'],['Яндекс Еда','ЕД','Любимые рестораны и траты','export','eda.yandex.ru'],
+  ['Яндекс Лавка','ЛВ','Заказы и частые товары','export','lavka.yandex.ru'],['Самокат','СМ','Заказы и частые товары','export','samokat.ru'],
+  ['Купер','КУ','Покупки по месяцам','export','kuper.ru'],['ВкусВилл','ВВ','Покупки и любимые товары','export','vkusvill.ru'],
+  ['Пятёрочка','5К','Чеки и бонусы','export','5ka.ru'],['Перекрёсток','ПК','Чеки и бонусы','export','perekrestok.ru'],
+  ['Магнит','МГ','Чеки и бонусы','export','magnit.ru'],['Додо Пицца','ДД','Заказы и любимые пиццы','research','dodopizza.ru']]},
+ {id:'travel',n:'Путешествия',i:'ti-plane',c:'#0284c7',d:'Поездки, города, километры',s:[
+  ['Aviasales','AS','Перелёты и направления','export','aviasales.ru'],['РЖД','РЖ','Поездки на поездах, километры','export','rzd.ru'],
+  ['Туту','TU','Билеты и маршруты','export','tutu.ru'],['Яндекс Путешествия','ЯП','Отели и поездки','export','travel.yandex.ru'],
+  ['Островок','ОС','Бронирования отелей','export','ostrovok.ru'],['Суточно.ру','СУ','Бронирования жилья','research','sutochno.ru']]},
+ {id:'sport',n:'Спорт и здоровье',i:'ti-run',c:'#10b981',d:'Шаги, тренировки, сон',s:[
+  ['Strava','SV','Пробежки, темп, километры','oauth','strava.com'],['Apple Здоровье','AH','Шаги, сон, пульс','export','apple.com'],
+  ['Garmin','GR','Тренировки и восстановление','export','garmin.com'],['Mi Fitness','MI','Шаги и сон','export','mi.com'],
+  ['Huawei Здоровье','HW','Активность и сон','export','huawei.com'],['Samsung Health','SH','Шаги, сон, тренировки','export','samsung.com'],
+  ['Zepp','ZP','Активность и сон','export','zepp.com'],['Polar','PL','Тренировки и пульс','oauth','polar.com'],['Health Connect','HC','Данные Android о здоровье','export','android.com']]},
+ {id:'work',n:'Работа и учёба',i:'ti-briefcase',c:'#6366f1',d:'Отклики, заказы, курсы, код',s:[
+  ['hh.ru','HH','Отклики, приглашения, просмотры резюме','oauth','hh.ru'],['GitHub','GH','Коммиты, языки, активность','open','github.com'],
+  ['Kwork','KW','Заказы и заработок','research','kwork.ru'],['FL.ru','FL','Проекты и отзывы','research','fl.ru'],
+  ['Хабр Карьера','ХК','Отклики и вакансии','research','career.habr.com'],['LinkedIn','LI','Связи и активность','export','linkedin.com'],
+  ['Stepik','SK','Курсы и прогресс','open','stepik.org'],['Яндекс Практикум','ЯП','Прогресс обучения','research','practicum.yandex.ru'],
+  ['Skillbox','SB','Курсы и прогресс','research','skillbox.ru'],['Duolingo','DL','Серия дней, опыт, языки','research','duolingo.com']]},
+ {id:'invest',n:'Инвестиции и крипта',i:'ti-chart-candle',c:'#0ea5a4',d:'Портфель, доходность, сделки',s:[
+  ['Т-Инвестиции','ТИ','Портфель и доходность','key','tbank.ru'],['Сбер Инвестиции','СИ','Отчёт брокера','export','sberbank.ru'],
+  ['Альфа-Инвестиции','АИ','Отчёт брокера','export','alfabank.ru'],['Финам','ФН','Сделки и портфель','key','finam.ru'],
+  ['БКС','БК','Отчёт брокера','export','bcs.ru'],['Московская биржа','МБ','Котировки и индексы','open','moex.com'],
+  ['Binance','BN','Сделки и баланс','key','binance.com'],['Bybit','BY','Сделки и PnL','key','bybit.com'],['OKX','OX','Сделки и баланс','key','okx.com']]},
+ {id:'phone',n:'Данные телефона и аккаунтов',i:'ti-device-mobile',c:'#64748b',d:'Экранное время, архивы данных',s:[
+  ['Google Takeout','GT','Архив данных Google','export','takeout.google.com'],['Яндекс ID','ЯИ','Данные аккаунта Яндекса','export','id.yandex.ru'],
+  ['Данные Apple ID','AI','Архив данных Apple','export','privacy.apple.com'],['Экранное время iPhone','iP','Время в приложениях','research','apple.com'],
+  ['Цифровое благополучие','DW','Время в приложениях Android','research','android.com'],['Почта','ПЧ','Подписки, рассылки, чеки','oauth','mail.ru'],
+  ['Госуслуги','ГУ','Уведомления и услуги','research','gosuslugi.ru'],['Mi аккаунт','MA','Данные устройств Xiaomi','research','mi.com']]}
+];
+// фирменные цвета (окантовка карточки; белый не используем). У разновидностей Telegram и ВК — разные оттенки.
+const BC={'FACEIT':'#ff5500','CS2 · Valve':'#f2a900','Dota 2':'#c23c2a','Steam':'#1a9fff','PUBG Mobile':'#f2a900','PUBG':'#f2a900','Standoff 2':'#ff7a00','Мир танков':'#f25322','Мир кораблей':'#00a3e0',
+'Brawl Stars':'#ffc400','Clash Royale':'#1e88e5','Clash of Clans':'#f7b500','Roblox':'#1f1f1f','Genshin Impact':'#4c7bd9','Mobile Legends':'#2f6fe0','Warface':'#f5a623',
+'Wildberries':'#cb11ab','Ozon':'#005bff','Яндекс Маркет':'#ffcc00','Авито':'#00aaff','AliExpress':'#ff4747','Мегамаркет':'#8654cc','Lamoda':'#1f1f1f','Золотое Яблоко':'#e6c200','Joom':'#f03f3f','eBay':'#0064d2',
+'Сбер':'#21a038','Т-Банк':'#ffdd2d','Альфа-Банк':'#ef3124','ВТБ':'#0a2896','Газпромбанк':'#004b93','Озон Банк':'#005bff','Яндекс Пэй':'#fc3f1d','Совкомбанк':'#e30613','МТС Банк':'#e30611','Райффайзен':'#fee600','Россельхозбанк':'#007a3d',
+'Личные чаты Telegram':'#2aabee','Группы Telegram':'#1b8a9e','Весь Telegram-аккаунт':'#0b5ea8','Публичный Telegram-канал':'#229ed9','Мой Telegram-канал':'#6a5cff','Боты Telegram':'#00b4a6',
+'Моя страница ВК':'#0077ff','Сообщество ВК':'#2a5885','Беседы и сообщения ВК':'#3d8bff','VK Видео':'#0f3fd9','VK Клипы':'#ff3985','VK Музыка':'#ff3347',
+'YouTube':'#ff0000','TikTok':'#fe2c55','Instagram':'#e1306c','WhatsApp':'#25d366','MAX':'#5b5bff','Одноклассники':'#ee8208','Twitch':'#9146ff','Discord':'#5865f2','Дзен':'#1f1f1f','Pinterest':'#e60023',
+'Яндекс Музыка':'#ffcc00','Звук':'#ff3e8a','Spotify':'#1db954','YouTube Music':'#ff0000','Apple Music':'#fa243c','Кинопоиск':'#ff6600','Okko':'#6b2fff','Иви':'#ea003d','Wink':'#ff4f12','Литрес':'#ff4c00','Яндекс Книги':'#fc3f1d',
+'Яндекс Go':'#fce000','Яндекс Еда':'#ffd600','Яндекс Лавка':'#00b8a9','Самокат':'#ff335f','Купер':'#00a453','ВкусВилл':'#2fbe4e','Пятёрочка':'#e30613','Перекрёсток':'#00843d','Магнит':'#e30613','Додо Пицца':'#ff6900',
+'Aviasales':'#0c73fe','РЖД':'#e21a1a','Туту':'#3ac25d','Яндекс Путешествия':'#fc3f1d','Островок':'#ff6600','Суточно.ру':'#2bb673',
+'Strava':'#fc4c02','Apple Здоровье':'#ff2d55','Garmin':'#007cc3','Mi Fitness':'#ff6900','Huawei Здоровье':'#cf0a2c','Samsung Health':'#1428a0','Zepp':'#ff6d00','Polar':'#d10027','Health Connect':'#4285f4',
+'hh.ru':'#d6001c','GitHub':'#24292f','Kwork':'#1bb26a','FL.ru':'#ff6a00','Хабр Карьера':'#4aa6d9','LinkedIn':'#0a66c2','Stepik':'#5aa946','Яндекс Практикум':'#1f1f1f','Skillbox':'#3a3aff','Duolingo':'#58cc02',
+'Т-Инвестиции':'#ffdd2d','Сбер Инвестиции':'#21a038','Альфа-Инвестиции':'#ef3124','Финам':'#0076c0','БКС':'#1b4b9a','Московская биржа':'#e4002b','Binance':'#f0b90b','Bybit':'#f7a600','OKX':'#1f1f1f',
+'Google Takeout':'#4285f4','Яндекс ID':'#fc3f1d','Данные Apple ID':'#555555','Экранное время iPhone':'#7b61ff','Цифровое благополучие':'#3ddc84','Почта':'#005ff9','Госуслуги':'#0d4cd3','Mi аккаунт':'#ff6900'};
+// значок в углу логотипа — чтобы разновидности одного сервиса отличались
+const BADGE={'Личные чаты Telegram':'ti-message','Группы Telegram':'ti-users-group','Весь Telegram-аккаунт':'ti-user-circle','Публичный Telegram-канал':'ti-speakerphone','Мой Telegram-канал':'ti-crown','Боты Telegram':'ti-robot',
+'Моя страница ВК':'ti-user','Сообщество ВК':'ti-users-group','Беседы и сообщения ВК':'ti-messages','VK Видео':'ti-player-play','VK Клипы':'ti-movie','VK Музыка':'ti-music'};
+// слова, по которым операции сервиса находятся в банковской выписке
+const KW={'Wildberries':'wildberries|вайлдберриз|вайлдбериз|wb\\.ru|^wb ','Ozon':'ozon(?!.?bank|.?банк)|озон(?! ?банк)','Яндекс Маркет':'yandex.?market|market.?yandex|яндекс.?маркет','Авито':'avito|авито',
+'AliExpress':'aliexpress|алиэкспресс','Мегамаркет':'megamarket|мегамаркет','Lamoda':'lamoda|ламода','Золотое Яблоко':'gold.?apple|золотое ?яблоко','Joom':'joom','eBay':'ebay',
+'Яндекс Go':'yandex.?(go|taxi)|яндекс.?(go|такси)|go\\.yandex','Яндекс Еда':'yandex.?eda|яндекс.?еда|eda\\.yandex','Яндекс Лавка':'lavka|лавка','Самокат':'samokat|самокат',
+'Купер':'kuper|купер|sbermarket|сбермаркет','ВкусВилл':'vkusvill|вкусвилл','Пятёрочка':'pyaterochka|пят[её]рочка|5ka','Перекрёсток':'perekrestok|перекр[её]сток','Магнит':'magnit|магнит','Додо Пицца':'dodo|додо',
+'Aviasales':'aviasales|авиасейлс','РЖД':'rzd|ржд|фпк|fpc|пригород','Туту':'tutu','Яндекс Путешествия':'yandex.?travel|яндекс.?путешеств','Островок':'ostrovok|островок','Суточно.ру':'sutochno|суточно'};
+// какие сервисы уже работают и каким движком
+const ENG={'FACEIT':'faceit','CS2 · Valve':'valve','Dota 2':'dota','Личные чаты Telegram':'tg','Группы Telegram':'tg','Весь Telegram-аккаунт':'tg','WhatsApp':'wa'};
+C.find(c=>c.id==='banks').s.forEach(s=>ENG[s[0]]='bank');
+Object.keys(KW).forEach(n=>ENG[n]='orders');
+const TR={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'c',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};
+const slug=n=>n.toLowerCase().split('').map(ch=>TR[ch]??ch).join('').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const ALL=[];C.forEach(c=>c.s.forEach(s=>ALL.push({name:s[0],ab:s[1],desc:s[2],m:KW[s[0]]?'export':s[3],dom:s[4],cat:c,color:BC[s[0]]||c.c,badge:BADGE[s[0]]||'',eng:ENG[s[0]]||'',kw:KW[s[0]]||'',slug:slug(s[0])})));
+const url=x=>x.eng==='faceit'?'faceit.html':x.eng==='valve'?'faceit.html#valve':'service.html?s='+x.slug;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// логотип: Яндекс → Google → сайт сервиса → DuckDuckGo → буквы
+const ICO=[d=>`https://favicon.yandex.net/favicon/v2/${d}?size=32&stub=0`,d=>`https://www.google.com/s2/favicons?sz=64&domain=${d}`,d=>`https://${d}/favicon.ico`,d=>`https://icons.duckduckgo.com/ip3/${d}.ico`];
+function ico(x,big){return`<span class="mono${big?' lg':''}" style="--c:${x.color}">${esc(x.ab)}${x.dom?`<img src="${ICO[0](x.dom)}" data-d="${esc(x.dom)}" data-k="0" alt="" referrerpolicy="no-referrer">`:''}${x.badge?`<i class="ti ${x.badge} bdg" aria-hidden="true"></i>`:''}</span>`}
+function icoNext(img){const k=+img.dataset.k+1;if(k>=ICO.length){img.remove();return}img.dataset.k=k;img.src=ICO[k](img.dataset.d)}
+document.addEventListener('load',e=>{const t=e.target;if(t.tagName!=='IMG'||!t.dataset.d)return;if(t.naturalWidth<8)icoNext(t);else t.parentNode.classList.add('hasimg')},true);
+document.addEventListener('error',e=>{const t=e.target;if(t.tagName==='IMG'&&t.dataset.d)icoNext(t)},true);
+return{MAIL,M,YEAR,C,BC,KW,ALL,url,esc,ico,slug};
+})();
+
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const{MAIL,M,C,ALL,url,esc,ico}=AN;
+const total=ALL.length,live=ALL.filter(x=>x.eng).length;
+const count=(el,v)=>{let k=0;const st=Math.max(1,Math.round(v/30));const t=setInterval(()=>{k=Math.min(v,k+st);el.textContent=k;if(k>=v)clearInterval(t)},25)};
+count($('#nS'),total);count($('#nC'),C.length);count($('#nL'),live);
+const SPAN={games:'big',banks:'wide ph',tg:'wide'};
+$('#mos').innerHTML=C.map(c=>`<button type="button" class="mt ${SPAN[c.id]||''}" style="--c:${c.c}" data-go="${c.id}"><i class="ti ${c.i}" aria-hidden="true"></i><span style="display:grid;gap:2px;position:relative;z-index:1"><b>${esc(c.n)}</b><small>${c.s.length} сервисов</small></span></button>`).join('');
+$('#chips').innerHTML=`<button type="button" class="chip on" data-cat="all"><i class="ti ti-layout-grid" aria-hidden="true"></i>Все</button>`+C.map(c=>`<button type="button" class="chip" style="--c:${c.c}" data-cat="${c.id}"><i class="ti ${c.i}" aria-hidden="true"></i>${esc(c.n)}</button>`).join('');
+$('#filt').insertAdjacentHTML('beforeend',`<button type="button" class="mf on" data-m="all">Все</button><button type="button" class="mf" data-m="live"><i class="ti ti-circle-check" aria-hidden="true"></i>Работают</button>`+Object.entries(M).map(([k,v])=>`<button type="button" class="mf" data-m="${k}"><i class="ti ${v.i}" aria-hidden="true"></i>${v.n}</button>`).join(''));
+$('#steps').innerHTML=Object.values(M).map(v=>`<div class="st"><i class="ti ${v.i}" aria-hidden="true"></i><h3>${v.n}</h3><p>${v.d}</p></div>`).join('');
+let CAT='all',MET='all';
+function card(x){
+  const mm=M[x.m];
+  const tags=`<div class="tags">${x.eng?'<span class="tg live"><i class="ti ti-circle-check" aria-hidden="true"></i>Работает</span>':'<span class="tg soon">Скоро</span>'}<span class="tg prem"><i class="ti ti-sparkles" aria-hidden="true"></i>Итоги года</span><span class="tg"><i class="ti ${mm.i}" aria-hidden="true"></i>${mm.n}</span></div>`;
+  return`<a class="sv" style="--c:${x.color}" href="${url(x)}"><div class="hd">${ico(x)}<h3>${esc(x.name)}</h3></div><p class="d">${esc(x.desc)}</p>${tags}</a>`;
+}
+function render(){
+  const q=$('#q').value.trim().toLowerCase();let any=false;
+  $('#cats').innerHTML=C.filter(c=>CAT==='all'||c.id===CAT).map(c=>{
+    const L=ALL.filter(x=>x.cat===c&&(!q||(x.name+' '+x.desc+' '+c.n).toLowerCase().includes(q))&&(MET==='all'||(MET==='live'?x.eng:x.m===MET)));
+    if(!L.length)return'';any=true;
+    return`<section class="sec" id="c-${c.id}" style="--c:${c.c}"><div class="sh"><span class="ic"><i class="ti ${c.i}" aria-hidden="true"></i></span><div><h2>${esc(c.n)}</h2><p>${esc(c.d)} · ${L.length} из ${c.s.length}</p></div></div>
+      <div class="grid">${L.map(card).join('')}${!q&&MET==='all'?`<a class="sv add" href="mailto:${MAIL}?subject=${encodeURIComponent('Добавьте сервис в категорию «'+c.n+'»')}"><i class="ti ti-plus" aria-hidden="true"></i><b>Предложить сервис</b><span class="small">Напиши, какой добавить</span></a>`:''}</div></section>`}).join('');
+  $('#empty').style.display=any?'none':'block';
+}
+// ▼ ПОКУПКА ДАННЫХ: сейчас бесплатно. Когда подключишь оплату — paid:true и цены.
+const SHOP={paid:false,items:[
+  {n:'Итоги года по любому сервису',d:'Лучшие тиммейты, ранги и матчи в играх, траты за год в банках, самые активные собеседники в чатах',price:'',c:'linear-gradient(120deg,#ff5500,#b8360a 55%,#3b0f1f)',url:'#c-games',i:'ti-trophy'},
+  {n:'Итоги года в картинках',d:'FACEIT и CS2 · Valve — серии картинок для сторис; для других сервисов скоро',price:'',c:'linear-gradient(120deg,#2f7dff,#1d4fb8 55%,#13234a)',url:'faceit.html',i:'ti-photo'},
+  {n:'Полный анализ сервиса',d:'Все графики и сравнения по любому подключённому сервису',price:'',c:'linear-gradient(120deg,#8a3ffc,#5b21b6 55%,#1e1b4b)',url:'#c-banks',i:'ti-chart-dots-3'}]};
+$('#buyw').innerHTML=SHOP.items.map(x=>`<div class="bc" style="background:${x.c}"><i class="ti ${x.i}" style="font-size:30px" aria-hidden="true"></i><h3>${esc(x.n)}</h3><p>${esc(x.d)}</p>
+  <span class="pr">${SHOP.paid?(x.price||'Цена скоро'):'Сейчас бесплатно · бета'}</span> <a href="${x.url}" style="margin-left:8px;font-weight:700">Открыть →</a></div>`).join('');
+render();
+$('#q').addEventListener('input',()=>{if($('#q').value)setCat('all',false);render()});
+function setCat(id,scroll=true){CAT=id;document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b.dataset.cat===id));render();
+  if(scroll){const t=id==='all'?$('.menu'):$('#c-'+id);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})}}
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)setCat(b.dataset.cat)});
+$('#mos').addEventListener('click',e=>{const b=e.target.closest('.mt');if(b)setCat(b.dataset.go)});
+$('#filt').addEventListener('click',e=>{const b=e.target.closest('.mf');if(!b)return;MET=b.dataset.m;document.querySelectorAll('.mf').forEach(x=>x.classList.toggle('on',x===b));render()});
+}
+</script>
+</body>
+</html>

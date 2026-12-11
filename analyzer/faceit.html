@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="faceit">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Анализатор CS2: FACEIT и Valve</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Play:wght@400;700&family=Barlow+Condensed:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: деловой разбор игрока; IDEA: табло матча; PICTURE: график формы по датам
+   COLOUR: тёмный графит + оранжевый FACEIT; TYPE: Rajdhani + Inter; LAYOUT: поиск сверху, плитки, графики, карты, матчи */
+:root{color-scheme:dark;--valve:#4b69ff;--bg:#161616;--card:#1f1f1f;--card2:#262626;--line:#303030;--ink:#ffffff;--mut:#a0a0a0;--acc:#ff5500;--acc2:#ff7a33;--win:#32d35a;--loss:#ff3c3c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Roboto,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Play,Roboto,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,5vw,46px)}h2{font-size:26px;margin-bottom:14px}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(20px,4vw,44px) max(4vw,14px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:18px}
+h2{text-transform:none;border-left:3px solid var(--acc);padding-left:10px}
+.top{background:#0f0f0f;border-bottom:2px solid var(--acc)}.top .wrap{padding-block:14px;display:flex;align-items:center;gap:12px}
+.mark{width:34px;height:34px;flex:none}
+input,select,button{font:inherit;font-size:16px;border-radius:4px;border:1px solid var(--line);background:#121212;color:var(--ink);padding:11px 13px;min-height:44px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button{background:var(--acc);border:0;font-weight:700;cursor:pointer;color:#fff;text-transform:uppercase;letter-spacing:.02em}
+button:hover{background:var(--acc2)}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.mut{color:var(--mut)}.small{font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.row label{display:grid;gap:4px;font-size:13px;color:var(--mut);flex:1 1 180px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* CS2 · Valve: синяя тема всей страницы */
+html[data-mode=valve]{--acc:#4b9fff;--acc2:#79b8ff;--bg:#09121e;--card:#0f1c2d;--card2:#132539;--line:#1e3452;--mut:#8ea3bd;--valve:#4b9fff}
+html[data-mode=valve] body{background:radial-gradient(1100px 520px at 85% -8%,#1c3f6e 0,transparent 62%),radial-gradient(800px 400px at 0% 30%,#0f2744 0,transparent 60%),#09121e}
+html[data-mode=valve] .top{background:linear-gradient(90deg,#07101b,#0d2038);border-bottom-color:#4b9fff}
+html[data-mode=valve] .mark rect{fill:#4b9fff}
+html[data-mode=valve] h2,html[data-mode=valve] .big{font-family:'Barlow Condensed',Play,sans-serif;letter-spacing:.02em}
+html[data-mode=valve] h2{text-transform:uppercase}
+html[data-mode=valve] .card{background:linear-gradient(180deg,#112238 0,#0c1a2a 100%);border-color:#1e3452;border-radius:2px;box-shadow:inset 0 1px 0 #ffffff0d}
+html[data-mode=valve] #go{background:linear-gradient(180deg,#5aa8ff,#2f73d6)}
+html[data-mode=valve] input,html[data-mode=valve] select{background:#081320;border-color:#1e3452}
+html[data-mode=valve] .bar i{background:#4b9fff}
+html[data-mode=valve] .subs button.on{background:linear-gradient(0deg,#4b9fff22,transparent)}
+/* FACEIT-профиль */
+.fhero{position:relative;border-radius:4px;overflow:hidden;border:1px solid var(--line);background:#101010}
+.fcover{height:150px;background:linear-gradient(120deg,#ff5500 0,#7a2400 35%,#1a1a1a 75%) center/cover}
+.fcover::after{content:"";position:absolute;inset:0 0 auto 0;height:150px;background:linear-gradient(180deg,transparent 30%,#101010)}
+.fbody{position:relative;display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;padding:0 20px 18px;margin-top:-56px}
+.fava{width:112px;height:112px;border-radius:4px;border:3px solid var(--lc);background:#1f1f1f center/cover;flex:none;box-shadow:0 6px 24px #000a}
+.ring{width:76px;height:76px;border-radius:50%;background:conic-gradient(var(--lc) calc(var(--p)*1%),#333 0);display:grid;place-items:center;flex:none}
+.ring b{width:62px;height:62px;border-radius:50%;background:#121212;display:grid;place-items:center;font:700 28px Play;color:var(--lc)}
+.ebar{height:8px;border-radius:4px;background:#2b2b2b;overflow:hidden;margin-top:6px}.ebar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),#ffb380)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chips span{background:#262626;border:1px solid var(--line);border-radius:3px;padding:2px 8px;font-size:13px}
+.avs{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px}.avs figure{margin:0;flex:none;width:96px;text-align:center}
+.avs img{width:96px;height:96px;object-fit:cover;border-radius:4px;border:2px solid var(--line);background:#1f1f1f}
+.tl{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}.tl li{position:relative;padding:4px 0 10px 16px}
+.tl li::before{content:"";position:absolute;left:-6px;top:10px;width:10px;height:10px;border-radius:50%;background:var(--acc)}
+/* Цветной фон и строгий стиль */
+*{border-radius:0}
+.card,.tile,input,select,button,.fhero,.sup,#filters,.modes button,.pl,.fr .pl,.chips span,.avs img,.fava,.badge,#sug{border-radius:2px!important}
+.ring,.ring b,.lvl,.ml{border-radius:50%!important}
+html[data-mode=faceit] body{background:
+  radial-gradient(900px 480px at 92% -6%,#ff55004d 0,transparent 62%),
+  radial-gradient(700px 520px at -8% 38%,#ff550026 0,transparent 60%),
+  radial-gradient(900px 600px at 70% 110%,#ff550021 0,transparent 60%),
+  repeating-linear-gradient(135deg,#ffffff06 0 1px,transparent 1px 26px),#121212;background-attachment:fixed}
+html[data-mode=faceit] .top{background:linear-gradient(90deg,#0d0d0d 0,#2a1003 100%)}
+html[data-mode=faceit] .card,html[data-mode=faceit] #filters,html[data-mode=faceit] .sup{background:#1b1b1bf0}
+html[data-mode=faceit] .card{box-shadow:inset 0 1px 0 #ffffff0a}
+html[data-mode=valve] body{background:
+  radial-gradient(1000px 520px at 88% -8%,#2f7dff66 0,transparent 62%),
+  radial-gradient(800px 560px at -10% 35%,#1b56c240 0,transparent 60%),
+  radial-gradient(900px 600px at 60% 115%,#2f7dff30 0,transparent 60%),
+  #08111d;background-attachment:fixed}
+html[data-mode=valve] .card,html[data-mode=valve] #filters,html[data-mode=valve] .sup{background:linear-gradient(180deg,#112238f2,#0c1a2af2)}
+.card{border-top:1px solid color-mix(in srgb,var(--acc) 35%,var(--line))}
+h2{letter-spacing:.01em}
+.badge{box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent),0 0 40px color-mix(in srgb,var(--acc) 35%,transparent)}
+/* ===== Адаптация: телефон / планшет / компьютер ===== */
+html{-webkit-text-size-adjust:100%}
+img,svg{max-width:100%}
+@media(max-width:1024px){
+  .wrap{padding-inline:max(3vw,16px)}
+  .two{grid-template-columns:1fr}
+}
+@media(max-width:900px){#filters{position:static}}
+@media(min-width:1400px){.wrap{max-width:1280px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="logo" viewBox="0 0 64 64">
+    <polygon style="fill:var(--lgd)" points="12,6 64,6 64,56 56,64 4,64 4,16"/>
+    <polygon style="fill:var(--lgm)" points="10,2 60,2 60,52 52,60 2,60 2,12"/>
+    <polygon style="fill:var(--lgl)" points="10,2 60,2 56,6 12,6 6,13 6,56 2,60 2,12"/>
+    <polygon style="fill:var(--lgw)" points="31,12 51,54 42,54 31,31 20,54 11,54"/>
+    <polygon style="fill:var(--lgm)" points="31,38 35,47 27,47"/>
+  </symbol></defs></svg>
+<style>
+:root{--lgm:#ff5500;--lgl:#ff8a4c;--lgd:#a83600;--lgw:#fff}
+html[data-mode=valve]{--lgm:#3d7eff;--lgl:#86b6ff;--lgd:#1b3f99;--lgw:#eaf2ff}
+.logo{display:flex;align-items:center;gap:10px;color:var(--acc);text-decoration:none}
+.logo svg{width:34px;height:34px;flex:none}
+.logo .wm{display:grid;line-height:1}
+.logo .wm b{font:700 21px Play;letter-spacing:.06em;color:var(--ink);text-transform:uppercase;font-style:italic}
+.logo .wm small{font:700 10px Roboto;letter-spacing:.32em;color:var(--acc);text-transform:uppercase;margin-top:3px}
+.hero{display:flex;align-items:center;gap:clamp(14px,3vw,28px);margin-bottom:6px}
+.badge{width:clamp(72px,11vw,112px);height:clamp(72px,11vw,112px);flex:none;display:grid;place-items:center;color:var(--acc);border-radius:6px;
+  background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--acc) 22%,transparent),transparent 70%),var(--card);border:1px solid var(--line);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 10%,transparent)}
+.badge svg{width:62%;height:62%;filter:drop-shadow(0 4px 12px color-mix(in srgb,var(--acc) 45%,transparent))}
+.foot{margin-top:34px;padding:22px 0;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between;align-items:center}
+.sup{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:4px;padding:14px 16px;flex:1 1 300px;max-width:520px}
+</style>
+<div class="top"><div class="wrap"><a class="logo" href="index.html" aria-label="Анализатор — все сервисы"><svg><use href="#logo"/></svg><span class="wm"><b>Анализатор</b><small>CS2 · stats</small></span></a><a href="index.html" style="margin-left:auto;color:var(--mut);font-size:14px;text-decoration:none">← Все сервисы</a></div></div>
+<div class="wrap">
+  <div class="hero"><div class="badge" aria-hidden="true"><svg><use href="#logo"/></svg></div><h1>Анализатор CS2: FACEIT и Valve</h1></div>
+  <p class="mut" style="margin:8px 0 22px;max-width:680px">Начни вводить ник FACEIT или вставь ссылку на профиль FACEIT или Steam — покажу статистику CS2 за выбранный период. Из профиля можно перейти к друзьям и тиммейтам.</p>
+  <style>.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-bottom:16px}
+  .modes button{display:grid;gap:2px;text-align:left;background:var(--card);color:var(--mut);border:1px solid var(--line);border-top:4px solid var(--line);border-radius:4px;padding:14px 16px;text-transform:none;letter-spacing:0;font-weight:400}
+  .modes button b{font:700 24px Play;color:var(--ink);text-transform:uppercase}
+  .modes button:hover{background:var(--card2)}
+  .modes button,.modes button:hover{background:var(--card);border-color:var(--line);color:var(--mut)}
+  .modes button.on{background:var(--card2)}
+  .modes button[data-mode=faceit]{border-top-color:#ff550066}.modes button[data-mode=faceit].on{border-top-color:#ff5500}
+  .modes button[data-mode=premier]{border-top-color:#4b9fff66}.modes button[data-mode=premier].on{border-top-color:#4b9fff}
+  .modes button[data-mode=faceit] b{font-family:Play,Roboto,sans-serif;letter-spacing:0}
+  .modes button[data-mode=premier] b{font-family:'Barlow Condensed',Play,sans-serif;letter-spacing:.02em}
+  .sec{display:flex;align-items:center;gap:10px;font:700 15px Play;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+  .sec i{width:10px;height:10px;border-radius:2px;background:var(--sc)}
+  .subs{display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid var(--line)}
+  .subs button{background:none;color:var(--mut);border-radius:0;border-bottom:3px solid transparent;padding:10px 16px;text-transform:none;letter-spacing:0}
+  .subs button.on{color:var(--ink);border-bottom-color:var(--valve)}
+  .subs button:hover{background:none;color:var(--ink)}
+  #pout h2{border-left-color:var(--valve)}#pout .tile{border-top-color:var(--valve)}
+  .rk{display:inline-block;padding:4px 16px 4px 14px;font:700 20px 'Barlow Condensed',Play,sans-serif;letter-spacing:.03em;color:var(--rc);background:linear-gradient(90deg,color-mix(in srgb,var(--rc) 38%,#0a1320),#0a1320 85%);clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%);border-left:3px solid var(--rc)}</style>
+  <div class="modes" role="tablist">
+    <button type="button" class="on" data-mode="faceit"><b>FACEIT</b><span class="small">Сторонняя платформа: ELO, уровень, матчи FACEIT</span></button>
+    <button type="button" data-mode="premier"><b>CS2 · Valve</b><span class="small">Официальный матчмейкинг: Premier, напарники, соревновательный</span></button>
+  </div>
+
+  <style>
+  .search{display:grid;gap:12px}
+  .qbox{position:relative;display:block}.qbox input{width:100%}
+  #sug{position:absolute;left:0;right:0;top:100%;z-index:5;margin-top:4px;background:#1a1a1a;border:1px solid var(--line);border-radius:4px;display:none;max-height:360px;overflow:auto;box-shadow:0 10px 30px #000a}
+  .pl{display:flex;align-items:center;gap:10px;padding:8px 10px;cursor:pointer;color:var(--ink);background:none;border:0;width:100%;text-align:left;text-transform:none;letter-spacing:0;font-weight:400;min-height:48px;border-radius:0}
+  .pl:hover,.pl:focus-visible{background:#2a2a2a}
+  .pa{width:32px;height:32px;border-radius:4px;background:#121212 center/cover;flex:none}
+  .ml{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid var(--lc);color:var(--lc);font:700 12px Play;flex:none}
+  .trail{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;margin-top:2px}
+  .trail button{min-height:32px;padding:4px 10px;font-size:13px;text-transform:none;letter-spacing:0}
+  .fr{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:8px}
+  .fr .pl{background:var(--card2);border-radius:4px;border:1px solid var(--line)}
+  .lk{background:none;border:0;color:var(--ink);padding:0;min-height:0;text-transform:none;letter-spacing:0;font-weight:500;text-decoration:underline dotted;text-underline-offset:3px}
+  .lk:hover{background:none;color:var(--acc)}
+  .err{color:var(--loss);font-size:14px;min-height:1em}
+  details summary{cursor:pointer;color:var(--mut);font-size:14px}
+  </style>
+  <form class="card search" id="f">
+    <div class="row">
+      <label style="flex:3 1 320px">Ник FACEIT, ссылка FACEIT или Steam, SteamID64
+        <span class="qbox"><input id="q" placeholder="Ник, faceit.com/ru/players/… или steamcommunity.com/…" autocomplete="off" role="combobox" aria-controls="sug"><span id="sug" role="listbox"></span></span></label>
+      <button id="go" type="submit">Анализ</button>
+    </div>
+    <details id="keybox"><summary>Ключ FACEIT API (нужен один раз)</summary>
+      <div class="row" style="margin-top:10px">
+        <label style="flex:3 1 320px">Client-side API key<input id="key" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off"></label>
+        <button type="button" class="ghost" id="savekey">Сохранить</button>
+      </div>
+      <p class="small mut">Получить: developers.faceit.com → App Studio → создать приложение → API Keys → Client side. Ключ хранится только в этом браузере.</p>
+    </details>
+    <details id="lkeybox"><summary>Ключ Leetify API (для Premier, необязательно)</summary>
+      <div class="row" style="margin-top:10px">
+        <label style="flex:3 1 320px">Leetify API key<input id="lkey" placeholder="можно оставить пустым" autocomplete="off"></label>
+        <button type="button" class="ghost" id="savelkey">Сохранить</button>
+      </div>
+      <p class="small mut">Premier берётся из Leetify. Без ключа работает с меньшим лимитом запросов; ключ — в настройках leetify.com, раздел API. У игрока должен быть профиль на Leetify.</p>
+    </details>
+    <div class="err" id="err"></div>
+    <div class="trail" id="trail"></div>
+  </form>
+
+  <style>
+  #out{display:none;margin-top:22px;gap:18px}
+  .head{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  .ava{width:72px;height:72px;border-radius:12px;background:#0f1115 center/cover;flex:none}
+  .lvl{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;border:3px solid var(--lc,#ff5500);color:var(--lc,#ff5500);background:#121212;font:700 20px Play;vertical-align:middle}
+  .tile .big{color:var(--ink)}.tile{border-top:2px solid var(--acc)}
+  .wpn{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .tile .big{font-size:clamp(28px,4vw,38px)}
+  .tile .lab{font-size:13px;color:var(--mut)}
+  .fig{position:relative;height:300px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .tabs button{background:transparent;border:1px solid var(--line);color:var(--mut);min-height:38px;padding:6px 12px}
+  .tabs button.on{border-color:var(--acc);color:var(--ink)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+  th{color:var(--mut);font-weight:500}
+  td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+  .w{color:var(--win)}.l{color:var(--loss)}
+  .scroll{overflow-x:auto}
+  .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px}
+  .bar{height:8px;background:#0f1115;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+  </style>
+  <style>
+  #filters{display:none;margin-top:18px;position:sticky;top:0;z-index:4;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:12px 16px;box-shadow:0 8px 20px #0008}
+  #filters .row label{flex:1 1 150px}
+  .pre{display:flex;flex-wrap:wrap;gap:6px}
+  .pre button{min-height:36px;padding:4px 12px;font-size:13px;background:transparent;border:1px solid var(--line);color:var(--mut);text-transform:none;letter-spacing:0;font-weight:500}
+  .pre button:hover,.pre button.on{border-color:var(--acc);color:var(--ink);background:transparent}
+  @media(max-width:900px){#filters{position:static}}
+  </style>
+  <div id="filters">
+    <div class="row">
+      <label>С даты<input type="date" id="d1"></label>
+      <label>По дату<input type="date" id="d2"></label>
+      <label id="grpl" style="flex:0 1 170px">Группировка
+        <select id="grp"><option value="day">По дням</option><option value="week">По неделям</option><option value="month" selected>По месяцам</option></select></label>
+      <div class="pre" style="flex:2 1 300px;align-self:center">
+        <button type="button" data-p="7">7 дней</button><button type="button" data-p="30">30 дней</button><button type="button" data-p="90">3 месяца</button><button type="button" data-p="year" class="on">Этот год</button><button type="button" data-p="365">12 месяцев</button>
+      </div>
+    </div>
+  </div>
+  <div id="out" style="display:none">
+    <div class="sec" style="--sc:var(--acc)"><i></i>Анализ FACEIT</div>
+    <div id="prof"></div>
+    <style>
+    .wrapc{position:relative;overflow:hidden;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;padding:22px 24px;border:1px solid #ff550088;border-radius:2px;
+      background:linear-gradient(115deg,#ff5500 0,#b8360a 38%,#3b0f1f 72%,#160812 100%)}
+    .wrapc::after{content:"";position:absolute;right:-40px;top:-60px;width:260px;height:260px;background:#ffffff14;transform:rotate(28deg)}
+    .wrapc h3{margin:0;font:700 clamp(26px,4vw,38px)/1.05 Play,sans-serif;color:#fff}
+    .wrapc p{margin:6px 0 0;color:#ffe2d1;max-width:520px}
+    .pbadge{display:inline-block;font:700 12px Roboto;letter-spacing:.08em;padding:3px 8px;background:#111;color:#ffb380;border:1px solid #ffb38066;margin-bottom:8px}
+    #wrapgo{position:relative;z-index:1;background:#fff;color:#c2410c;font-size:16px;padding:12px 22px}
+    #wrapgo:hover{background:#ffe9dc}
+    #wv{position:fixed;inset:0;z-index:50;background:#000e;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px}
+    #wv .st{position:relative;height:min(80vh,calc((100vw - 24px)*16/9));aspect-ratio:9/16;max-width:calc(100vw - 24px)}
+    #wv img{width:100%;height:100%;display:block;border-radius:6px;box-shadow:0 20px 60px #000}
+    #wv .pr{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:4px}
+    #wv .pr i{flex:1;height:3px;background:#ffffff55;border-radius:2px}#wv .pr i.on{background:#fff}
+    #wv .zl,#wv .zr{position:absolute;top:0;bottom:0;width:40%;cursor:pointer}#wv .zl{left:0}#wv .zr{right:0}
+    #wv .bt{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+    #wv .bt button{min-height:42px}
+    #wv .x{position:absolute;top:12px;right:14px;background:#222;width:44px;height:44px;padding:0;font-size:22px}
+    </style>
+    <div class="wrapc" id="wrapcard">
+      <div style="position:relative;z-index:1"><span class="pbadge">PREMIUM</span><h3 id="wraph">Итоги года на FACEIT</h3>
+      <p>Тиммейты, карты, лучший период, когда играл и не играл, стрельба — серия картинок, которые можно скачать и выложить в сторис.</p></div>
+      <div style="position:relative;z-index:1;display:grid;gap:6px;justify-items:start"><button type="button" id="wrapgo">Смотреть итоги года</button><span class="small" id="wrapprice" style="color:#ffe2d1"></span></div>
+    </div>
+    <div class="card"><h2>Друзья <span class="mut small" id="frn"></span></h2>
+      <input id="ffil" placeholder="Найти среди друзей" style="width:100%;max-width:340px;margin-bottom:12px">
+      <div class="fr" id="friends"></div><button type="button" class="ghost" id="frmore" style="margin-top:12px;display:none">Показать ещё</button></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="card"><h2>История профиля по датам</h2><div id="ptl"></div></div>
+    <div class="card"><h2>Пик, подъём и лучшие дни</h2><div id="peak"></div></div>
+    <div class="card">
+      <h2>Форма по датам</h2>
+      <div class="tabs" id="mtabs">
+        <button type="button" data-m="kd" class="on">K/D</button><button type="button" data-m="adr">ADR</button>
+        <button type="button" data-m="wr">Винрейт %</button><button type="button" data-m="hs">HS %</button>
+        <button type="button" data-m="kills">Убийства</button><button type="button" data-m="dmg">Урон</button><button type="button" data-m="awp">Киллы с AWP</button><button type="button" data-m="hsn">Хедшоты</button><button type="button" data-m="n">Матчей</button>
+      </div>
+      <div class="fig"><svg id="chart"></svg></div>
+    </div>
+    <div class="card"><h2>По периодам</h2><div class="scroll"><table id="ptab"></table></div></div>
+    <div class="two">
+      <div class="card"><h2>Карты</h2><div class="scroll"><table id="maps"></table></div></div>
+      <div class="card"><h2>Лучшие и худшие</h2><div id="best"></div></div>
+    </div>
+    <div class="card"><h2>Оружие и хедшоты</h2><div id="wpn"></div></div>
+    <div class="two">
+      <div class="card"><h2>Роль и стиль игры</h2><div id="role"></div></div>
+      <div class="card"><h2>Активность</h2><div id="act"></div></div>
+    </div>
+    <div class="card"><h2>Тиммейты</h2><div id="mates-top" class="tiles" style="margin-bottom:14px"></div><h3 style="font:700 18px Play;margin:4px 0 10px">Ты против тиммейтов: кто тащил</h3><div id="duel" class="duel"><p class="mut small">—</p></div>
+      <div class="scroll" style="margin-top:14px"><table id="mates"></table></div></div>
+    <style>.duel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+    .dc{background:var(--card2);border:1px solid var(--line);border-top:2px solid var(--acc);padding:14px}
+    .dc .nm{font:700 22px Play;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+    .vs{display:grid;grid-template-columns:1fr auto 1fr;gap:6px 10px;align-items:center;margin-top:10px;font-size:14px}
+    .vs .a{text-align:right}.vs .m{color:var(--mut);font-size:12px;text-align:center}
+    .vs b.win{color:var(--acc)}
+    .tab{display:flex;height:10px;margin-top:4px;background:#333}.tab i{display:block;height:100%}</style>
+    <div class="card"><h2>Частые соперники</h2><div class="scroll"><table id="opps"></table></div></div>
+    <div class="card"><h2>Все показатели FACEIT</h2><p class="small mut" style="margin-top:-6px">Среднее за матч и сумма за выбранный период — всё, что FACEIT отдаёт по матчам.</p><div class="scroll"><table id="all"></table></div></div>
+    <div class="card"><h2>Все матчи</h2><div class="scroll"><table id="matches"></table></div></div>
+  </div>
+  <div id="pout" style="display:none;gap:18px;margin-top:22px">
+    <div class="sec" style="--sc:var(--valve)"><i></i>Анализ CS2 · Valve</div>
+    <div class="card head" id="pprof"></div>
+    <div class="wrapc vwrap" id="vwrapcard">
+      <div style="position:relative;z-index:1"><span class="pbadge">PREMIUM</span><h3 id="vwraph">Итоги года в CS2</h3>
+      <p>Premier: пик и подъём, карты, когда играл и не играл, стрельба — серия картинок для сторис.</p></div>
+      <div style="position:relative;z-index:1;display:grid;gap:6px;justify-items:start"><button type="button" id="vwrapgo" class="wbtn">Смотреть итоги года</button><span class="small" id="vwrapprice" style="color:#d6e4ff"></span></div>
+    </div>
+    <style>.vwrap{border-color:#4b9fff88;background:linear-gradient(115deg,#2f7dff 0,#1d4fb8 38%,#13234a 72%,#0a1222 100%)}.vwrap p{color:#d6e4ff}.vwrap .pbadge{color:#9cc3ff;border-color:#9cc3ff66}
+    #vwrapgo{background:#fff;color:#1d4fb8;font-size:16px;padding:12px 22px}#vwrapgo:hover{background:#e3edff}@media(max-width:600px){#vwrapgo{width:100%}}</style>
+    <div class="subs" id="subs" role="tablist">
+      <button type="button" class="on" data-sub="premier">Premier</button>
+      <button type="button" data-sub="wingman">Напарники</button>
+      <button type="button" data-sub="comp">Соревновательный · карты</button>
+    </div>
+    <div class="card" id="mapcard" style="display:none"><h2>Ранги по картам</h2><div id="mapranks"></div></div>
+    <div class="tiles" id="ptiles"></div>
+    <div class="card"><h2 id="ptitle">Рейтинг по матчам</h2><div class="fig"><svg id="pchart"></svg></div><p class="small mut" id="pnote" style="margin:8px 0 0"></p></div>
+    <div class="card"><h2>Пик, подъём и лучшие дни</h2><div id="ppeak"></div></div>
+    <div class="card"><h2>Матчи</h2><div class="scroll"><table id="pmatches"></table></div></div>
+    <div class="card"><h2>Навыки стрельбы (по всем матчам Valve, Leetify)</h2><div id="pskill"></div></div>
+  </div>
+  <p class="small mut" style="margin-top:26px">CS2 · Valve: публичный API Leetify (последние матчи, которые есть на Leetify). FACEIT: официальный FACEIT Data API. История ELO по матчам, чат и позиции на карте открытый API не отдаёт — роль оценивается по статистике.</p>
+  <div id="wv" role="dialog" aria-modal="true" aria-label="Итоги года">
+    <button type="button" class="x" id="wvx" aria-label="Закрыть">×</button>
+    <div class="st"><img id="wvimg" alt="Итоги года"><div class="pr" id="wvpr"></div><div class="zl" id="wvl"></div><div class="zr" id="wvr"></div></div>
+    <div class="bt"><button type="button" class="ghost" id="wvp">← Назад</button><button type="button" id="wvd">Скачать картинку</button><button type="button" class="ghost" id="wva">Скачать все</button><button type="button" class="ghost" id="wvs">Поделиться</button><button type="button" class="ghost" id="wvn">Дальше →</button></div>
+    <p class="small" id="wvmsg" style="color:#bbb;margin:0;min-height:1em"></p>
+  </div>
+  <footer class="foot">
+    <a class="logo" href="#" aria-label="CS2 Анализатор"><svg style="width:44px;height:44px"><use href="#logo"/></svg><span class="wm"><b>Анализатор</b><small>CS2 · stats</small></span></a>
+    <div class="sup" id="support">
+      <b style="font:700 18px Play">Поддержка</b>
+      <p class="small mut" style="margin:4px 0 8px">Нашли ошибку, не открывается профиль или есть идея — напишите нам.</p>
+      <div id="supmail"></div>
+    </div>
+    <p class="small mut" style="margin:0;flex-basis:100%">Сайт не связан с FACEIT, Valve или Leetify. Названия принадлежат их владельцам.</p>
+  </footer>
+</div>
+
+<script>
+{
+const API='https://open.faceit.com/data/v4';
+// ▼ Почта поддержки: впиши адрес между кавычками
+const SUPPORT_EMAIL='analysesofyear@gmail.com';
+document.getElementById('supmail').innerHTML=SUPPORT_EMAIL
+  ?`<a href="mailto:${SUPPORT_EMAIL}" style="color:var(--acc);font-weight:500">${SUPPORT_EMAIL}</a> <button type="button" class="ghost" id="cpm" style="min-height:34px;padding:4px 10px;font-size:13px;margin-left:6px">Скопировать</button>`
+  :'<span class="mut">Почта поддержки скоро появится.</span>';
+if(SUPPORT_EMAIL)document.getElementById('cpm').onclick=async e=>{try{await navigator.clipboard.writeText(SUPPORT_EMAIL);e.target.textContent='Скопировано'}catch(x){}};
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const now=new Date();
+$('#d1').value=`${now.getFullYear()}-01-01`;$('#d2').value=ymd(now);
+$('#key').value=ls.get('fc_key')||'';
+if(!ls.get('fc_key'))$('#keybox').open=true;
+$('#q').value=ls.get('fc_q')||'';
+$('#savekey').onclick=()=>{ls.set('fc_key',$('#key').value.trim());$('#err').textContent='Ключ сохранён.'};
+
+let MATCHES=[],metric='kd';
+
+async function api(path){
+  const key=$('#key').value.trim()||ls.get('fc_key');
+  if(!key)throw new Error('Вставь ключ FACEIT API (раздел ниже).');
+  const r=await fetch(API+path,{headers:{Authorization:'Bearer '+key}});
+  if(r.status===401||r.status===403)throw new Error('Ключ FACEIT не подходит. Нужен Client-side key.');
+  if(r.status===404)return null;
+  if(!r.ok)throw new Error('FACEIT ответил ошибкой '+r.status);
+  return r.json();
+}
+
+async function resolveVanity(name){
+  // Steam не даёт браузеру читать свои страницы напрямую — пробуем через публичный прокси
+  const u='https://steamcommunity.com/id/'+encodeURIComponent(name)+'/?xml=1';
+  for(const p of['https://api.allorigins.win/raw?url=','https://corsproxy.io/?url=']){
+    try{const t=await (await fetch(p+encodeURIComponent(u))).text();const m=t.match(/<steamID64>(\d{17})<\/steamID64>/);if(m)return m[1]}catch(e){}
+  }
+  return null;
+}
+
+async function findPlayer(q){
+  q=q.trim();let m;
+  if(m=q.match(/faceit\.com\/(?:[a-z-]{2,5}\/)?players(?:-modal)?\/([^/?#]+)/i))return api('/players?nickname='+encodeURIComponent(decodeURIComponent(m[1])));
+  let sid=null;
+  if(m=q.match(/(7656\d{13})/))sid=m[1];
+  else if(m=q.match(/steamcommunity\.com\/id\/([^/?#]+)/i)){
+    sid=await resolveVanity(m[1]);
+    if(!sid)throw new Error('Не удалось раскрыть короткую ссылку Steam (/id/…). Вставь ссылку вида /profiles/7656… или SteamID64 (можно узнать на steamid.io).');
+  }
+  if(sid){
+    for(const g of['cs2','csgo']){const p=await api(`/players?game=${g}&game_player_id=${sid}`);if(p)return p}
+    throw new Error('У этого Steam-аккаунта нет профиля FACEIT.');
+  }
+  if(/\s/.test(q)||q.length<2||q.length>40)throw new Error('Не понял запрос. Нужен ник FACEIT, ссылка FACEIT или Steam, или SteamID64.');
+  return byNick(q);
+}
+async function byNick(q){
+  // 1) точный ник (FACEIT учитывает регистр букв)
+  const p=await api('/players?nickname='+encodeURIComponent(q));
+  if(p)return p;
+  // 2) поиск без учёта регистра
+  const r=await api('/search/players?nickname='+encodeURIComponent(q)+'&offset=0&limit=20');
+  const it=(r&&r.items)||[];
+  const low=q.toLowerCase();
+  const hit=it.find(x=>x.nickname.toLowerCase()===low)||(it.length===1?it[0]:null);
+  if(hit){const full=await api('/players/'+encodeURIComponent(hit.player_id));if(full)return full}
+  if(it.length){
+    $('#sug').innerHTML=it.slice(0,10).map(x=>{const g=(x.games||[]).find(g=>g.name==='cs2')||(x.games||[]).find(g=>g.name==='csgo');
+      return plRow(x.player_id,x.nickname,x.avatar,g&&+g.skill_level,(x.country||'').toUpperCase()+(g?'':' · нет CS2'))}).join('');
+    $('#sug').style.display='block';
+    throw new Error(`Точного ника «${q}» нет — выбери игрока из списка под полем.`);
+  }
+  throw new Error(`Игрок «${q}» не найден на FACEIT. Проверь ник: он должен быть как на FACEIT.`);
+}
+
+const num=v=>{const x=parseFloat(String(v??'').replace(',','.'));return isFinite(x)?x:0};
+function parse(it){
+  const s=it.stats||it;
+  let t=s['Match Finished At']??s['Updated At']??s['Created At'];
+  t=typeof t==='number'||/^\d+$/.test(t)?Number(t):Date.parse(t);
+  if(t<1e12)t*=1000;
+  const k=num(s.Kills),d=num(s.Deaths);
+  const g=n=>num(s[n]);
+  return{raw:s,id:s['Match Id']||'',t,date:new Date(t),map:(s.Map||'—').replace(/^de_/,''),score:s.Score||'',
+    win:String(s.Result)==='1',k,d,a:g('Assists'),kd:d?k/d:k,adr:g('ADR'),hs:g('Headshots %'),mvp:g('MVPs'),
+    dmg:g('Damage'),fk:g('First Kills'),ec:g('Entry Count'),ew:g('Entry Wins'),sn:g('Sniper Kills'),
+    ud:g('Utility Damage'),fs:g('Flash Successes'),ef:g('Enemies Flashed'),c1:g('1v1Count'),w1:g('1v1Wins'),c2:g('1v2Count'),w2:g('1v2Wins'),
+    ck:g('Clutch Kills'),pk:g('Pistol Kills'),kn:g('Knife Kills'),zs:g('Zeus Kills'),hsn:g('Headshots'),k3:g('Triple Kills'),k4:g('Quadro Kills'),k5:g('Penta Kills'),rounds:g('Rounds')};
+}
+const RU={'Kills':'Убийства','Deaths':'Смерти','Assists':'Ассисты','K/D Ratio':'K/D','K/R Ratio':'K/R (убийств за раунд)','ADR':'ADR (урон за раунд)',
+ 'Headshots':'Хедшоты','Headshots %':'Хедшоты %','MVPs':'MVP','Double Kills':'2 убийства за раунд','Triple Kills':'3 убийства за раунд','Quadro Kills':'4 убийства за раунд',
+ 'Penta Kills':'Эйсы','Damage':'Урон','First Kills':'Первые убийства','Entry Count':'Попытки открытия','Entry Wins':'Успешные открытия','Sniper Kills':'Убийства со снайперки',
+ 'Sniper Kill Rate':'Доля снайпер-убийств','Utility Damage':'Урон гранатами','Utility Count':'Брошено гранат','Utility Successes':'Удачные гранаты','Utility Enemies':'Задето гранатами',
+ 'Flash Count':'Брошено флешек','Flash Successes':'Удачные флешки','Enemies Flashed':'Ослеплено врагов','1v1Count':'Клатчи 1 на 1','1v1Wins':'Выиграно 1 на 1',
+ '1v2Count':'Клатчи 1 на 2','1v2Wins':'Выиграно 1 на 2','Clutch Kills':'Убийства в клатчах','Pistol Kills':'Убийства с пистолета','Knife Kills':'Убийства ножом',
+ 'Zeus Kills':'Убийства Zeus','Rounds':'Раунды','Overtime score':'Счёт в овертайме','First Half Score':'Счёт 1-й половины','Second Half Score':'Счёт 2-й половины','Final Score':'Счёт команды'};
+const SKIP=/Id$|At$|^Result$|^Map$|^Score$|^Nickname$|^Team$|^Region$|^Game|^Competition|^Best Of|^Match Round|^Winner|Mode$/i;
+async function loadHistory(pid,from,to){
+  const out=[];
+  for(let off=0;off<1000;off+=100){
+    const r=await api(`/players/${pid}/history?game=cs2&from=${Math.floor(from/1000)}&to=${Math.floor(to/1000)}&offset=${off}&limit=100`);
+    const it=(r&&r.items)||[];out.push(...it);
+    if(it.length<100)break;
+  }
+  return out;
+}
+function people(hist,pid){
+  const mates=new Map(),opps=new Map();
+  let mid=null;const add=(m,p,win)=>{const k=p.player_id;if(!m.has(k))m.set(k,{id:k,nick:p.nickname,lvl:p.skill_level,av:p.avatar,n:0,w:0,ids:[]});const o=m.get(k);o.n++;if(win)o.w++;if(mid)o.ids.push(mid);o.nick=p.nickname;o.lvl=p.skill_level??o.lvl};
+  let lv=[[],[]],self=[];
+  for(const h of hist){
+    const T=h.teams||{};const fs=Object.keys(T);mid=h.match_id||null;
+    const mine=fs.find(f=>(T[f].players||[]).some(p=>p.player_id===pid));if(!mine)continue;
+    const win=h.results&&h.results.winner===mine;
+    for(const f of fs)for(const p of T[f].players||[]){
+      if(p.player_id===pid){self.push({t:(h.finished_at||h.started_at||0)*1000,nick:p.nickname,av:p.avatar,lvl:p.skill_level,gn:p.game_player_name,win});continue}
+      if(f===mine){add(mates,p,win);if(p.skill_level)lv[0].push(p.skill_level)}else{add(opps,p,!win);if(p.skill_level)lv[1].push(p.skill_level)}
+    }
+  }
+  const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+  return{mates:[...mates.values()],opps:[...opps.values()],mLvl:avg(lv[0]),oLvl:avg(lv[1]),self:self.filter(x=>x.t).sort((a,b)=>a.t-b.t)};
+}
+
+async function loadMatches(pid,from,to){
+  const out=[];
+  for(let off=0;off<2000;off+=100){
+    const r=await api(`/players/${pid}/games/cs2/stats?offset=${off}&limit=100`);
+    const items=(r&&r.items)||[];
+    const list=items.map(parse).filter(x=>x.t);
+    out.push(...list);
+    $('#err').textContent=`Загружено матчей: ${out.length}…`;
+    if(items.length<100||list.some(x=>x.t<from))break;
+  }
+  return out.filter(x=>x.t>=from&&x.t<=to).sort((a,b)=>a.t-b.t);
+}
+
+function agg(list){
+  const n=list.length;if(!n)return{n:0,kd:0,adr:0,wr:0,hs:0,kills:0,w:0,dmg:0,awp:0,hsn:0};
+  const s=f=>list.reduce((a,x)=>a+f(x),0);
+  const K=s(x=>x.k),D=s(x=>x.d),w=s(x=>x.win?1:0);
+  return{n,w,kd:D?K/D:K,adr:s(x=>x.adr)/n,wr:w/n*100,hs:s(x=>x.hs)/n,kills:K/n,dmg:s(x=>x.dmg)/n,awp:s(x=>x.sn)/n,hsn:s(x=>x.hsn)/n};
+}
+function keyOf(d,g){
+  if(g==='day')return ymd(d);
+  if(g==='month')return`${d.getFullYear()}-${pad(d.getMonth()+1)}`;
+  const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return ymd(x);
+}
+const MON=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+function label(k,g){
+  const p=k.split('-');
+  if(g==='month')return MON[+p[1]-1]+' '+p[0].slice(2);
+  return (g==='week'?'нед. ':'')+(+p[2])+' '+MON[+p[1]-1];
+}
+function groups(){
+  const g=$('#grp').value,m=new Map();
+  for(const x of MATCHES){const k=keyOf(x.date,g);if(!m.has(k))m.set(k,[]);m.get(k).push(x)}
+  return[...m].map(([k,l])=>({k,lab:label(k,g),...agg(l)}));
+}
+const f2=v=>v.toFixed(2),f1=v=>v.toFixed(1),f0=v=>Math.round(v);
+const FMT={kd:f2,adr:f1,wr:f0,hs:f0,kills:f1,n:f0,dmg:f0,awp:f1,hsn:f1};
+const LC=l=>!l?'#ff5500':l<=1?'#eeeeee':l<=3?'#1ce400':l<=7?'#ffc800':l<=9?'#ff6309':'#fe1f00';
+function renderWeapons(){
+  const L=MATCHES,n=L.length||1,S=f=>L.reduce((a,x)=>a+f(x),0);
+  if(!L.length){$('#wpn').innerHTML='<p class="mut">Нет матчей.</p>';return}
+  const K=S(x=>x.k)||1,awp=S(x=>x.sn),pis=S(x=>x.pk),kn=S(x=>x.kn),zs=S(x=>x.zs),hs=S(x=>x.hsn);
+  const rif=Math.max(0,S(x=>x.k)-awp-pis-kn-zs);
+  const T=[['Киллов с AWP',awp/n,awp,'#ff5500'],['Киллов с винтовок*',rif/n,rif,'#ffc800'],['Киллов с пистолетов',pis/n,pis,'#1ce400'],['Нож + Zeus',(kn+zs)/n,kn+zs,'#a0a0a0']];
+  $('#wpn').innerHTML=`<div class="wpn">${T.map(t=>`<div class="card tile" style="background:var(--card2);border-top-color:${t[3]}"><div class="big" style="font-size:32px">${f1(t[1])}</div><div class="lab">${t[0]} за матч</div><div class="small mut">всего ${Math.round(t[2])} · ${f0(t[2]/K*100)}% киллов</div></div>`).join('')}
+    <div class="card tile" style="background:var(--card2)"><div class="big" style="font-size:32px">${f1(hs/n)}</div><div class="lab">Хедшотов за матч</div><div class="small mut">всего ${Math.round(hs)} · ${f0(hs/K*100)}% киллов</div></div></div>
+    <div style="display:flex;height:14px;border-radius:3px;overflow:hidden;background:#121212">${T.map(t=>`<i title="${t[0]}" style="width:${t[2]/K*100}%;background:${t[3]}"></i>`).join('')}</div>
+    <p class="small mut" style="margin:10px 0 0">* FACEIT не делит киллы по каждому оружию: «винтовки» = все киллы минус AWP, пистолеты, нож и Zeus (туда же попадают SMG, дробовики и гранаты). Пистолетные раунды открытый API FACEIT не отдаёт — их статистику без разбора демок не посчитать.</p>`;
+}
+const pct=(a,b)=>b?f0(a/b*100)+'%':'—';
+function renderExtra(P){
+  const L=MATCHES,n=L.length||1,S=f=>L.reduce((a,x)=>a+f(x),0);
+  const K=S(x=>x.k)||1,sn=S(x=>x.sn),fk=S(x=>x.fk),ec=S(x=>x.ec),ew=S(x=>x.ew),ud=S(x=>x.ud),fs=S(x=>x.fs),ef=S(x=>x.ef);
+  const c1=S(x=>x.c1),w1=S(x=>x.w1),c2=S(x=>x.c2),w2=S(x=>x.w2);
+  const snS=sn/K,ecM=ec/n,udM=ud/n,fsM=(fs||ef)/n;
+  let role='Райфлер',why='обычная доля убийств с винтовок, без явного перекоса в одну сторону';
+  if(snS>=.25){role='AWP-ер (снайпер)';why=`${f0(snS*100)}% убийств со снайперки`}
+  else if(ecM>=4||fk/n>=3){role='Энтри (открывает раунды)';why=`${f1(ecM)} попыток открытия и ${f1(fk/n)} первых убийств за матч`}
+  else if(udM>=45||fsM>=3){role='Саппорт';why=`${f0(udM)} урона гранатами и ${f1(fsM)} удачных флешек за матч`}
+  else if(c1+c2>0&&(c1+c2)/n>=1.2){role='Ларкер / клатчер';why=`часто остаётся последним: ${f1((c1+c2)/n)} клатча за матч`}
+  const R=[['Убийств со снайперки',f1(sn/n)+' / матч',pct(sn,K)+' от всех'],['Первые убийства',f1(fk/n)+' / матч',''],
+    ['Открытия раунда',f1(ecM)+' / матч','успешно '+pct(ew,ec)],['Урон гранатами',f0(udM)+' / матч',''],['Удачные флешки',f1(fsM)+' / матч',''],
+    ['Клатчи 1 на 1',c1+' шт.','выиграно '+pct(w1,c1)],['Клатчи 1 на 2',c2+' шт.','выиграно '+pct(w2,c2)],
+    ['Мультикиллы 3/4/5',`${S(x=>x.k3)} / ${S(x=>x.k4)} / ${S(x=>x.k5)}`,''],['Убийства с пистолета',f1(S(x=>x.pk)/n)+' / матч','']];
+  $('#role').innerHTML=L.length?`<div class="big" style="font-size:30px;color:var(--acc)">${esc(role)}</div><p class="mut small" style="margin:4px 0 12px">Оценка по статистике: ${esc(why)}. Позиции на карте и чат FACEIT не отдаёт.</p>
+    <table>${R.map(r=>`<tr><td>${r[0]}</td><td class="n">${esc(r[1])}</td><td class="n mut">${esc(r[2])}</td></tr>`).join('')}</table>`:'<p class="mut">Нет матчей.</p>';
+  // активность
+  const from=new Date($('#d1').value+'T00:00:00'),to=new Date(Math.min(new Date($('#d2').value+'T23:59:59'),Date.now()));
+  const span=Math.max(1,Math.round((to-from)/864e5)),days=new Set(L.map(x=>ymd(x.date))).size;
+  const wd=[0,0,0,0,0,0,0];L.forEach(x=>wd[(x.date.getDay()+6)%7]++);const WD=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'],mw=Math.max(...wd,1);
+  const hr=new Array(24).fill(0);L.forEach(x=>hr[x.date.getHours()]++);const topH=hr.indexOf(Math.max(...hr));
+  $('#act').innerHTML=`<table>
+    <tr><td>Матчей за период</td><td class="n"><b>${L.length}</b></td></tr>
+    <tr><td>В среднем в день (весь период, ${span} дн.)</td><td class="n">${f2(L.length/span)}</td></tr>
+    <tr><td>В среднем в игровой день (${days} дн.)</td><td class="n">${f1(L.length/(days||1))}</td></tr>
+    <tr><td>В среднем в неделю</td><td class="n">${f1(L.length/span*7)}</td></tr>
+    <tr><td>В среднем в месяц</td><td class="n">${f1(L.length/span*30.4)}</td></tr>
+    <tr><td>Чаще всего играет около</td><td class="n">${L.length?pad(topH)+':00':'—'}</td></tr></table>
+    <div style="margin-top:12px;display:grid;gap:6px">${wd.map((v,i)=>`<div style="display:grid;grid-template-columns:28px 1fr 36px;gap:8px;align-items:center" class="small"><span>${WD[i]}</span><div class="bar"><i style="width:${v/mw*100}%"></i></div><span class="n">${v}</span></div>`).join('')}</div>`;
+  // тиммейты
+  const M=P.mates.slice().sort((a,b)=>b.n-a.n),O=P.opps.slice().sort((a,b)=>b.n-a.n);
+  const best=M.filter(x=>x.n>=3).sort((a,b)=>b.w/b.n-a.w/a.n||b.n-a.n)[0],worst=M.filter(x=>x.n>=3).sort((a,b)=>a.w/a.n-b.w/b.n)[0];
+  const tile=(l,x,sub)=>`<div class="card tile"><div class="lab">${l}</div><div class="big" style="font-size:24px">${x?esc(x.nick):'—'}</div><div class="small mut">${x?esc(sub(x)):'нужно от 3 общих матчей'}</div></div>`;
+  $('#mates-top').innerHTML=tile('Самый частый тиммейт',M[0],x=>`${x.n} матчей вместе, винрейт ${f0(x.w/x.n*100)}%`)+
+    tile('Лучший тиммейт',best,x=>`винрейт ${f0(x.w/x.n*100)}% за ${x.n} матчей`)+
+    tile('Худший тиммейт',worst,x=>`винрейт ${f0(x.w/x.n*100)}% за ${x.n} матчей`)+
+    `<div class="card tile"><div class="lab">Средний уровень лобби</div><div class="big" style="font-size:24px">${P.mLvl?f1(P.mLvl):'—'} / ${P.oLvl?f1(P.oLvl):'—'}</div><div class="small mut">тиммейты / соперники, уровни FACEIT</div></div>`+
+    `<div class="card tile"><div class="lab">Разных тиммейтов</div><div class="big" style="font-size:24px">${M.length}</div><div class="small mut">играли с ним 2+ раза: ${M.filter(x=>x.n>1).length}</div></div>`;
+  const ptab=(arr,lw)=>`<tr><th>Игрок</th><th class="n">LVL</th><th class="n">Матчей</th><th class="n">${lw}</th><th class="n">Винрейт</th></tr>`+
+    arr.slice(0,15).map(x=>`<tr><td><button type="button" class="lk" data-pid="${esc(x.id)}" title="Открыть анализ">${esc(x.nick)}</button></td><td class="n">${esc(x.lvl??'')}</td><td class="n">${x.n}</td><td class="n">${x.w}–${x.n-x.w}</td><td class="n ${x.w/x.n>=.5?'w':'l'}">${f0(x.w/x.n*100)}%</td></tr>`).join('');
+  $('#mates').innerHTML=M.length?ptab(M,'Побед–пораж.'):'<tr><td class="mut">Нет данных о составах.</td></tr>';
+  $('#opps').innerHTML=O.length?ptab(O.filter(x=>x.n>1).length?O.filter(x=>x.n>1):O,'Ваши W–L'):'<tr><td class="mut">Нет данных.</td></tr>';
+  // все показатели
+  const keys=new Map();
+  L.forEach(x=>{for(const[k,v]of Object.entries(x.raw)){if(SKIP.test(k))continue;const z=parseFloat(String(v).replace(',','.'));if(!isFinite(z)||String(v).trim()==='')continue;if(!keys.has(k))keys.set(k,[0,0]);const o=keys.get(k);o[0]+=z;o[1]++}});
+  const isRate=k=>/%|Ratio|Rate|ADR|Per Round/i.test(k);
+  $('#all').innerHTML=`<tr><th>Показатель</th><th class="n">Среднее за матч</th><th class="n">Всего за период</th></tr>`+
+    [...keys].sort((a,b)=>(RU[a[0]]?0:1)-(RU[b[0]]?0:1)).map(([k,[s,c]])=>`<tr><td>${esc(RU[k]||k)}</td><td class="n">${f2(s/c)}</td><td class="n">${isRate(k)?'—':esc(Math.round(s).toLocaleString('ru-RU'))}</td></tr>`).join('');
+}
+
+function drawChart(){
+  const s=$('#chart'),W=s.clientWidth,H=s.clientHeight,G=groups();
+  if(!G.length){s.innerHTML='';return}
+  const vals=G.map(x=>x[metric]),mx=Math.max(...vals)*1.12||1,mn=metric==='n'?0:Math.min(...vals)*0.9;
+  const L=40,R=10,T=14,B=30,cw=W-L-R,ch=H-T-B;
+  const X=i=>L+(G.length===1?cw/2:i*cw/(G.length-1)),Y=v=>T+ch-(v-mn)/(mx-mn||1)*ch;
+  let o='';
+  for(let i=0;i<=4;i++){const v=mn+(mx-mn)*i/4,y=Y(v);o+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#303030"/><text x="${L-6}" y="${y+4}" fill="#a0a0a0" font-size="12" text-anchor="end">${esc(FMT[metric](v))}</text>`}
+  if(metric==='kd')o+=`<line x1="${L}" x2="${W-R}" y1="${Y(1)}" y2="${Y(1)}" stroke="#a0a0a0" stroke-dasharray="4 4"/>`;
+  if(metric==='wr')o+=`<line x1="${L}" x2="${W-R}" y1="${Y(50)}" y2="${Y(50)}" stroke="#a0a0a0" stroke-dasharray="4 4"/>`;
+  if(metric==='n'){const bw=Math.max(3,Math.min(40,cw/G.length*0.7));G.forEach((x,i)=>{o+=`<rect x="${X(i)-bw/2}" y="${Y(x.n)}" width="${bw}" height="${T+ch-Y(x.n)}" fill="#ff5500" rx="3"><title>${esc(x.lab)}: ${x.n}</title></rect>`})}
+  else{
+    const pts=G.map((x,i)=>`${X(i)},${Y(x[metric])}`).join(' ');
+    o+=`<polygon points="${L},${T+ch} ${pts} ${X(G.length-1)},${T+ch}" fill="#ff5500" opacity=".12"/><polyline points="${pts}" fill="none" stroke="#ff5500" stroke-width="2.5"/>`;
+    G.forEach((x,i)=>{o+=`<circle cx="${X(i)}" cy="${Y(x[metric])}" r="${G.length>60?2:4}" fill="#ff5500"><title>${esc(x.lab)}: ${esc(FMT[metric](x[metric]))} (${x.n} м.)</title></circle>`});
+  }
+  const step=Math.ceil(G.length/Math.max(1,Math.floor(cw/(W<520?70:90))));
+  G.forEach((x,i)=>{if(i%step===0)o+=`<text x="${X(i)}" y="${H-8}" fill="#a0a0a0" font-size="12" text-anchor="middle">${esc(x.lab)}</text>`});
+  s.innerHTML=o;
+}
+const chartRO=new ResizeObserver(drawChart);chartRO.observe($('#chart'));
+
+function render(p){
+  const g=(p.games&&(p.games.cs2||p.games.csgo))||{};
+  const lvl=g.skill_level,elo=g.faceit_elo,TH=[0,100,501,751,901,1051,1201,1351,1531,1751,2001];
+  const lo=TH[lvl]||0,hi=TH[lvl+1],prog=hi?Math.max(0,Math.min(100,(elo-lo)/(hi-lo)*100)):100;
+  const reg=p.activated_at?new Date(p.activated_at):null;
+  $('#prof').innerHTML=`<div class="fhero" style="--lc:${LC(lvl)}">
+    <div class="fcover" style="${p.cover_image?`background-image:url('${esc(p.cover_image)}')`:''}"></div>
+    <div class="fbody">
+      <div class="fava" style="background-image:url('${esc(p.avatar||'')}')"></div>
+      <div style="flex:1 1 240px">
+        <div class="big" style="font-size:34px">${esc(p.nickname)}${p.verified?' <span title="Верифицирован" style="color:var(--acc)">✔</span>':''}</div>
+        <div class="chips"><span>${esc((p.country||'—').toUpperCase())}</span>${(p.memberships||[]).map(m=>`<span>${esc(m)}</span>`).join('')}${reg?`<span>на FACEIT с ${esc(reg.toLocaleDateString('ru-RU'))}</span>`:''}${p.steam_nickname?`<span>Steam: ${esc(p.steam_nickname)}</span>`:''}</div>
+        <div class="small mut" style="margin-top:6px"><a style="color:var(--acc)" href="https://www.faceit.com/ru/players/${encodeURIComponent(p.nickname)}" target="_blank" rel="noopener">Открыть на FACEIT</a>${g.game_player_id?` · <a style="color:var(--acc)" href="https://steamcommunity.com/profiles/${encodeURIComponent(g.game_player_id)}" target="_blank" rel="noopener">Steam</a>`:''}</div>
+      </div>
+      <div style="display:flex;gap:14px;align-items:center;flex:0 1 300px">
+        <div class="ring" style="--p:${prog}"><b>${esc(lvl??'–')}</b></div>
+        <div style="flex:1"><div class="big" style="font-size:28px">${esc(elo??'—')} <span class="small mut" style="font-family:Roboto">ELO</span></div>
+          <div class="ebar"><i style="width:${prog}%"></i></div>
+          <div class="small mut" style="margin-top:4px">${hi?`до ${lvl+1} уровня: ${hi-elo} ELO`:'максимальный уровень'}</div></div>
+      </div>
+    </div></div>`;
+  const A=agg(MATCHES);
+  const streak=(()=>{let b=0,c=0;for(const x of MATCHES){c=x.win?c+1:0;b=Math.max(b,c)}return b})();
+  const days=new Set(MATCHES.map(x=>ymd(x.date))).size;
+  const T=[['Матчей',A.n],['Винрейт',f0(A.wr)+'%'],['K/D',f2(A.kd)],['ADR',f1(A.adr)],['HS',f0(A.hs)+'%'],['Убийств/матч',f1(A.kills)],['Киллов с AWP/матч',f1(A.awp)],['Хедшотов/матч',f1(A.hsn)],['Урон/матч',A.dmg?f0(A.dmg):'—'],['Смертей/матч',f1(MATCHES.reduce((a,x)=>a+x.d,0)/(A.n||1))],['Лучшая серия побед',streak],['Игровых дней',days]];
+  $('#tiles').innerHTML=T.map(([l,v])=>`<div class="card tile"><div class="big">${esc(v)}</div><div class="lab">${l}</div></div>`).join('');
+  const G=groups();
+  $('#ptab').innerHTML=`<tr><th>Период</th><th class="n">Матчей</th><th class="n">W–L</th><th class="n">Винрейт</th><th class="n">K/D</th><th class="n">ADR</th><th class="n">HS%</th><th class="n">Убийств</th></tr>`+
+    G.slice().reverse().map(x=>`<tr><td>${esc(x.lab)}</td><td class="n">${x.n}</td><td class="n">${x.w}–${x.n-x.w}</td><td class="n ${x.wr>=50?'w':'l'}">${f0(x.wr)}%</td><td class="n">${f2(x.kd)}</td><td class="n">${f1(x.adr)}</td><td class="n">${f0(x.hs)}</td><td class="n">${f1(x.kills)}</td></tr>`).join('');
+  const M=new Map();MATCHES.forEach(x=>{if(!M.has(x.map))M.set(x.map,[]);M.get(x.map).push(x)});
+  const ML=[...M].map(([m,l])=>({m,...agg(l)})).sort((a,b)=>b.n-a.n);
+  $('#maps').innerHTML=`<tr><th>Карта</th><th class="n">Матчей</th><th style="width:30%">Винрейт</th><th class="n">K/D</th><th class="n">ADR</th></tr>`+
+    ML.map(x=>`<tr><td>${esc(x.m)}</td><td class="n">${x.n}</td><td><div style="display:flex;gap:8px;align-items:center"><div class="bar" style="flex:1"><i style="width:${x.wr}%"></i></div><span class="small">${f0(x.wr)}%</span></div></td><td class="n">${f2(x.kd)}</td><td class="n">${f1(x.adr)}</td></tr>`).join('');
+  const by=(f,d)=>MATCHES.slice().sort((a,b)=>d*(f(b)-f(a)))[0];
+  const line=(t,x)=>x?`<p><span class="mut small">${t}</span><br><b>${esc(x.map)}</b> ${esc(x.score)} · ${x.date.toLocaleDateString('ru-RU')} · ${x.k}/${x.d}/${x.a}, ADR ${f1(x.adr)} <span class="${x.win?'w':'l'}">${x.win?'победа':'поражение'}</span></p>`:'';
+  const DG=groups().filter(x=>x.n>=3);
+  const bd=DG.slice().sort((a,b)=>b.kd-a.kd);
+  $('#best').innerHTML=line('Больше всего убийств',by(x=>x.k,1))+line('Лучший ADR',by(x=>x.adr,1))+line('Худший K/D',by(x=>x.kd,-1))+
+    (bd.length?`<p><span class="mut small">Лучший период (от 3 матчей)</span><br><b>${esc(bd[0].lab)}</b> — K/D ${f2(bd[0].kd)}, винрейт ${f0(bd[0].wr)}%</p><p><span class="mut small">Худший период</span><br><b>${esc(bd[bd.length-1].lab)}</b> — K/D ${f2(bd[bd.length-1].kd)}, винрейт ${f0(bd[bd.length-1].wr)}%</p>`:'');
+  $('#matches').innerHTML=`<tr><th>Дата</th><th>Карта</th><th>Счёт</th><th>Итог</th><th class="n">K/D/A</th><th class="n">K/D</th><th class="n">ADR</th><th class="n">HS%</th></tr>`+
+    MATCHES.slice().reverse().map(x=>`<tr><td>${x.date.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'})}</td><td>${esc(x.map)}</td><td>${esc(x.score)}</td><td class="${x.win?'w':'l'}">${x.win?'W':'L'}</td><td class="n">${x.k}/${x.d}/${x.a}</td><td class="n">${f2(x.kd)}</td><td class="n">${f1(x.adr)}</td><td class="n">${f0(x.hs)}</td></tr>`).join('');
+  renderExtra(PEOPLE);renderWeapons();
+  $('#out').style.display='grid';
+  drawChart();
+}
+
+let PLAYER=null,PEOPLE={mates:[],opps:[],mLvl:0,oLvl:0},TRAIL=[],FR=[],FRshown=0,busy=false;
+const lvlOf=p=>{const g=(p.games&&(p.games.cs2||p.games.csgo))||{};return g.skill_level};
+const eloOf=p=>{const g=(p.games&&(p.games.cs2||p.games.csgo))||{};return g.faceit_elo};
+const plRow=(id,nick,av,lvl,extra)=>`<button type="button" class="pl" data-pid="${esc(id)}"><span class="pa" style="background-image:url('${esc(av||'')}')"></span><span class="ml" style="--lc:${LC(lvl)}">${esc(lvl??'–')}</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis">${esc(nick)}${extra?`<br><span class="small mut">${esc(extra)}</span>`:''}</span></button>`;
+async function analyze(p,push=true){
+  if(busy)return;busy=true;$('#go').disabled=true;$('#sug').style.display='none';
+  try{
+    PLAYER=p;
+    if(push){TRAIL=TRAIL.filter(x=>x.player_id!==p.player_id);TRAIL.push({player_id:p.player_id,nickname:p.nickname})}
+    renderTrail();
+    const from=new Date($('#d1').value+'T00:00:00').getTime(),to=new Date($('#d2').value+'T23:59:59').getTime();
+    $('#err').textContent='Загружаю матчи '+p.nickname+'…';
+    MATCHES=await loadMatches(p.player_id,from,to);
+    $('#err').textContent='Загружаю составы команд…';
+    let hist=[];try{hist=await loadHistory(p.player_id,from,to)}catch(z){}
+    PEOPLE=people(hist,p.player_id);
+    $('#err').textContent=MATCHES.length?'':'За этот период матчей CS2 на FACEIT нет.';
+    render(p);showFilters();renderTimeline(PEOPLE,p);loadFriends(p);loadDuel(p);renderFaceitPeak(p);$('#pout').style.display='none';
+    if(push)window.scrollTo({top:$('#filters').offsetTop-10,behavior:'smooth'});
+  }catch(x){$('#err').textContent=x.message||'Ошибка сети. Проверь ключ и интернет.'}
+  busy=false;$('#go').disabled=false;
+}
+async function openId(pid,push=true){
+  try{$('#err').textContent='Открываю профиль…';const p=await api('/players/'+encodeURIComponent(pid));if(!p)throw new Error('Профиль не найден.');
+    if(MODE==='premier'){const sid=((p.games&&(p.games.cs2||p.games.csgo))||{}).game_player_id;if(!sid)throw new Error('У этого FACEIT-профиля не найден Steam-аккаунт.');$('#sug').style.display='none';analyzePremier(sid);return}
+    analyze(p,push)}
+  catch(x){$('#err').textContent=x.message}
+}
+function renderTrail(){
+  $('#trail').innerHTML=TRAIL.length>1?`<button type="button" class="ghost" id="back">← Назад</button><span class="mut">Путь:</span>`+
+    TRAIL.map((x,i)=>`${i?'<span class="mut">→</span>':''}<button type="button" class="ghost${i===TRAIL.length-1?' on':''}" data-ti="${i}">${esc(x.nickname)}</button>`).join(''):'';
+}
+$('#trail').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||busy)return;
+  let i=b.id==='back'?TRAIL.length-2:+b.dataset.ti;if(i<0||i===TRAIL.length-1)return;
+  const t=TRAIL[i];TRAIL=TRAIL.slice(0,i+1);openId(t.player_id,false);
+});
+async function loadFriends(p){
+  const ids=(p.friends_ids||[]);FR=[];FRshown=0;$('#ffil').value='';
+  $('#frn').textContent=ids.length?`(${ids.length})`:'';
+  $('#friends').innerHTML=ids.length?'<p class="mut">Загружаю друзей…</p>':'<p class="mut">Список друзей пуст или скрыт.</p>';
+  $('#frmore').style.display='none';
+  const want=ids.slice(0,120),me=p.player_id;
+  for(let i=0;i<want.length;i+=8){
+    const part=await Promise.all(want.slice(i,i+8).map(id=>api('/players/'+id).catch(()=>null)));
+    if(PLAYER.player_id!==me)return;
+    FR.push(...part.filter(Boolean));
+    FR.sort((a,b)=>(eloOf(b)||0)-(eloOf(a)||0));drawFriends();
+  }
+  if(ids.length>want.length)$('#frn').textContent=`(${ids.length}, показаны первые ${want.length})`;
+}
+function drawFriends(){
+  const f=$('#ffil').value.trim().toLowerCase();
+  const L=FR.filter(x=>!f||x.nickname.toLowerCase().includes(f));
+  const lim=FRshown||24;
+  $('#friends').innerHTML=L.slice(0,lim).map(x=>plRow(x.player_id,x.nickname,x.avatar,lvlOf(x),eloOf(x)?'ELO '+eloOf(x):'нет CS2')).join('')||'<p class="mut">Никого не нашлось.</p>';
+  $('#frmore').style.display=L.length>lim?'inline-block':'none';
+}
+$('#ffil').addEventListener('input',drawFriends);
+$('#frmore').addEventListener('click',()=>{FRshown=(FRshown||24)+24;drawFriends()});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-pid]');
+  if(b){e.preventDefault();openId(b.dataset.pid);return}
+  if(!e.target.closest('.qbox'))$('#sug').style.display='none';
+});
+// подсказки по нику
+let st=null,sq=0;
+$('#q').addEventListener('input',()=>{
+  clearTimeout(st);const q=$('#q').value.trim();
+  if(q.length<2||/[\/:]|^https?|steamcommunity|faceit\.com/i.test(q)||/^\d{17}$/.test(q)){$('#sug').style.display='none';return}
+  st=setTimeout(async()=>{
+    const my=++sq;
+    try{
+      const r=await api('/search/players?nickname='+encodeURIComponent(q)+'&offset=0&limit=10');
+      if(my!==sq)return;
+      const it=(r&&r.items)||[];
+      $('#sug').innerHTML=it.length?it.map(x=>{const g=(x.games||[]).find(g=>g.name==='cs2')||(x.games||[]).find(g=>g.name==='csgo');
+        return plRow(x.player_id,x.nickname,x.avatar,g&&+g.skill_level,(x.country||'').toUpperCase()+(g?'':' · нет CS2'))}).join(''):'<p class="mut small" style="padding:10px;margin:0">Никого с таким ником.</p>';
+      $('#sug').style.display='block';
+    }catch(x){}
+  },300);
+});
+$('#q').addEventListener('keydown',e=>{if(e.key==='Escape')$('#sug').style.display='none'});
+$('#f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const q=$('#q').value;if(!q.trim()||busy)return;
+  ls.set('fc_q',q.trim());
+  if($('#key').value.trim())ls.set('fc_key',$('#key').value.trim());
+  $('#err').textContent='Ищу профиль…';clearTimeout(st);sq++;
+  if(MODE==='premier'){analyzePremier(q);return}
+  try{const p=await findPlayer(q);TRAIL=[];analyze(p)}catch(x){$('#err').textContent=x.message||'Ошибка сети.'}
+});
+$('#grp').addEventListener('change',()=>{if(PLAYER)render(PLAYER)});
+function applyDates(){
+  document.querySelectorAll('.pre button').forEach(b=>b.classList.remove('on'));
+  if(MODE==='premier'){if(PREM)renderPremier()}else if(PLAYER)analyze(PLAYER,false);
+}
+let dT=null;
+for(const id of['#d1','#d2'])$(id).addEventListener('change',()=>{clearTimeout(dT);dT=setTimeout(applyDates,400)});
+document.querySelector('.pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  const t=new Date(),p=b.dataset.p;let f;
+  if(p==='year')f=new Date(t.getFullYear(),0,1);else{f=new Date(t);f.setDate(f.getDate()-(+p)+1)}
+  $('#d1').value=ymd(f);$('#d2').value=ymd(t);applyDates();b.classList.add('on');
+});
+if(location.hash==='#valve')setTimeout(()=>document.querySelector('.modes [data-mode=premier]').click(),0);
+function showFilters(){$('#filters').style.display='block';$('#grpl').style.display=MODE==='premier'?'none':''}
+$('#mtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;metric=b.dataset.m;
+  document.querySelectorAll('#mtabs button').forEach(x=>x.classList.toggle('on',x===b));drawChart()});
+
+// ======== Пики и лучшие дни ========
+const LT='https://api-public.cs-prod.leetify.com';
+$('#lkey').value=ls.get('lt_key')||'';
+$('#savelkey').onclick=()=>{ls.set('lt_key',$('#lkey').value.trim());$('#err').textContent='Ключ Leetify сохранён.'};
+async function lt(path){
+  const k=$('#lkey').value.trim()||ls.get('lt_key');
+  let r;
+  try{r=await fetch(LT+path,k?{headers:{'_leetify_key':k}}:{})}catch(e){throw new Error('Leetify не ответил (сеть или блокировка запроса браузером).')}
+  if(r.status===404)throw new Error('У этого игрока нет профиля на Leetify — данных Premier нет.');
+  if(r.status===429)throw new Error('Leetify: слишком много запросов. Подожди минуту или добавь ключ Leetify.');
+  if(!r.ok)throw new Error('Leetify ответил ошибкой '+r.status);
+  return r.json();
+}
+const dstr=d=>d.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
+function series(list){ // list: [{t,v}] sorted
+  if(!list.length)return null;
+  let peak=list[0],low=list[0],rise={v:0},drop={v:0},mn=list[0],mx=list[0];
+  for(const x of list){
+    if(x.v>peak.v)peak=x;if(x.v<low.v)low=x;
+    if(x.v<mn.v)mn=x;if(x.v-mn.v>rise.v)rise={v:x.v-mn.v,from:mn,to:x};
+    if(x.v>mx.v)mx=x;if(mx.v-x.v>drop.v)drop={v:mx.v-x.v,from:mx,to:x};
+  }
+  const day=new Map();
+  for(let i=1;i<list.length;i++){const k=ymd(new Date(list[i].t));day.set(k,(day.get(k)||0)+list[i].v-list[i-1].v)}
+  const days=[...day].sort((a,b)=>b[1]-a[1]);
+  return{peak,low,rise,drop,first:list[0],last:list[list.length-1],bestDay:days[0],worstDay:days[days.length-1]};
+}
+const dlab=k=>{const[y,m,d]=k.split('-');return dstr(new Date(+y,+m-1,+d))};
+function shootDays(L,minN){ // L: [{t,k,d,adr,hs,win}]
+  const g=new Map();
+  L.forEach(x=>{const k=ymd(new Date(x.t));if(!g.has(k))g.set(k,[]);g.get(k).push(x)});
+  const D=[...g].map(([k,l])=>{const K=l.reduce((a,x)=>a+x.k,0),De=l.reduce((a,x)=>a+x.d,0),w=l.filter(x=>x.win).length;
+    return{k,n:l.length,kd:De?K/De:K,adr:l.reduce((a,x)=>a+x.adr,0)/l.length,hs:l.reduce((a,x)=>a+x.hs,0)/l.length,kills:K/l.length,net:w-(l.length-w),w}}).filter(x=>x.n>=minN);
+  if(!D.length&&minN>1)return shootDays(L,1);
+  const top=f=>D.slice().sort((a,b)=>f(b)-f(a))[0];
+  return{kd:top(x=>x.kd),adr:top(x=>x.adr),hs:top(x=>x.hs),kills:top(x=>x.kills),net:top(x=>x.net),worst:top(x=>-x.net)};
+}
+function peakHTML(S,unit,label,by){
+  if(!S||S.first===S.last)return`<p class="mut">Нет истории ${label} по матчам за этот период.</p>`;
+  const r=(t,v,sub)=>`<div class="card tile" style="background:var(--card2)"><div class="lab">${t}</div><div class="big" style="font-size:28px">${v}</div><div class="small mut">${sub}</div></div>`;
+  const sg=v=>(v>0?'+':'')+Math.round(v);
+  return`<div class="tiles" style="margin-bottom:14px">
+   ${r('Пик '+(label==='рейтингу'?'рейтинга':label),Math.round(S.peak.v)+' '+unit,dstr(new Date(S.peak.t)))}
+   ${r('Минимум',Math.round(S.low.v)+' '+unit,dstr(new Date(S.low.t)))}
+   ${r('Изменение за период',sg(S.last.v-S.first.v),`${Math.round(S.first.v)} → ${Math.round(S.last.v)}`)}
+   ${r('Самый большой подъём',S.rise.v?sg(S.rise.v):'—',S.rise.v?`${dstr(new Date(S.rise.from.t))} → ${dstr(new Date(S.rise.to.t))}`:'')}
+   ${r('Самое большое падение',S.drop.v?sg(-S.drop.v):'—',S.drop.v?`${dstr(new Date(S.drop.from.t))} → ${dstr(new Date(S.drop.to.t))}`:'')}
+   ${r('Лучший день по '+(by||label),S.bestDay?sg(S.bestDay[1]):'—',S.bestDay?dlab(S.bestDay[0]):'')}
+   ${r('Худший день',S.worstDay&&S.worstDay[1]<0?sg(S.worstDay[1]):'—',S.worstDay&&S.worstDay[1]<0?dlab(S.worstDay[0]):'')}
+  </div>`;
+}
+function shootHTML(B,netLabel){
+  const row=(t,x,v)=>x?`<tr><td>${t}</td><td><b>${esc(dlab(x.k))}</b></td><td class="n">${v(x)}</td><td class="n mut">${x.n} м.</td></tr>`:'';
+  return`<h3 style="font:700 18px Play;margin:6px 0 8px">Лучшие дни по стрельбе <span class="small mut">(дни от 2 матчей, если такие есть)</span></h3><div class="scroll"><table>
+   ${row('Лучший K/D',B.kd,x=>'K/D '+f2(x.kd))}${row('Лучший ADR',B.adr,x=>'ADR '+f1(x.adr))}${row('Лучший HS%',B.hs,x=>f0(x.hs)+'% HS')}
+   ${row('Больше всего киллов за матч',B.kills,x=>f1(x.kills)+' в среднем')}${row(netLabel,B.net,x=>`${x.w}–${x.n-x.w}`)}${row('Худший день по результатам',B.worst&&B.worst.net<0?B.worst:null,x=>`${x.w}–${x.n-x.w}`)}</table></div>`;
+}
+async function renderFaceitPeak(p){
+  const box=$('#peak'),me=p.player_id;
+  const L=MATCHES.map(x=>({t:x.t,k:x.k,d:x.d,adr:x.adr,hs:x.hs,win:x.win}));
+  const B=shootDays(L,2);
+  const elo=eloOf(p);
+  box.innerHTML=`<p class="mut">Ищу историю ELO…</p>`+shootHTML(B,'Больше всего чистых побед');
+  const sid=(p.games&&(p.games.cs2||p.games.csgo)||{}).game_player_id;
+  let S=null,note='';
+  if(sid){try{
+    const pr=await lt('/v3/profile?steam64_id='+sid);
+    if(PLAYER.player_id!==me)return;
+    const from=new Date($('#d1').value+'T00:00:00').getTime(),to=new Date($('#d2').value+'T23:59:59').getTime();
+    const fm=(pr.recent_matches||[]).filter(m=>/faceit/i.test(m.data_source)&&m.rank>100).map(m=>({t:Date.parse(m.finished_at),v:m.rank})).filter(x=>x.t>=from&&x.t<=to).sort((a,b)=>a.t-b.t);
+    if(fm.length>1){S=series(fm);note=`ELO по ${fm.length} последним матчам, которые есть на Leetify.`}
+  }catch(e){note=e.message}}
+  if(PLAYER.player_id!==me)return;
+  const net=L.reduce((a,x)=>a+(x.win?1:-1),0);
+  box.innerHTML=(S?peakHTML(S,'ELO','ELO'):`<div class="tiles" style="margin-bottom:14px"><div class="card tile" style="background:var(--card2)"><div class="lab">ELO сейчас</div><div class="big" style="font-size:28px">${esc(elo??'—')}</div></div>
+     <div class="card tile" style="background:var(--card2)"><div class="lab">Чистые победы за период</div><div class="big" style="font-size:28px">${net>0?'+':''}${net}</div><div class="small mut">≈ ${net>0?'+':''}${net*25} ELO (оценка, ~25 за матч)</div></div></div>
+     <p class="small mut">Точной истории ELO нет: FACEIT не отдаёт ELO по матчам${note?' ('+esc(note)+')':''}. Подъём и лучший день по ELO ниже оценены по чистым победам.</p>`)+
+    (S?`<p class="small mut">${esc(note)}</p>`:'')+shootHTML(B,'Лучший день по чистым победам');
+}
+
+// ======== Premier / ММ ========
+let MODE='faceit';
+const CR=['—','Silver I','Silver II','Silver III','Silver IV','Silver Elite','Silver Elite Master','Gold Nova I','Gold Nova II','Gold Nova III','Gold Nova Master','Master Guardian I','Master Guardian II','Master Guardian Elite','Distinguished Master Guardian','Legendary Eagle','Legendary Eagle Master','Supreme Master First Class','Global Elite'];
+const CRS=['—','S1','S2','S3','S4','SE','SEM','GN1','GN2','GN3','GNM','MG1','MG2','MGE','DMG','LE','LEM','SMFC','GE'];
+const PC=v=>v<5000?'#b0c3d9':v<10000?'#8cc6ff':v<15000?'#6a7dff':v<20000?'#c166ff':v<25000?'#f03cff':v<30000?'#eb4b4b':'#ffd700';
+const isFc=m=>/faceit/i.test(m.data_source||'');
+const isWing=m=>!isFc(m)&&(m.rank_type===7||/wingman/i.test(m.data_source||''));
+const isPrem=m=>!isFc(m)&&!isWing(m)&&(m.rank_type===11||m.rank>=1000);
+const isComp=m=>!isFc(m)&&!isWing(m)&&!isPrem(m);
+let SUB='premier';
+$('#subs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SUB=b.dataset.sub;
+  document.querySelectorAll('#subs button').forEach(x=>x.classList.toggle('on',x===b));if(PREM)renderPremier()});
+document.querySelector('.modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;MODE=b.dataset.mode;document.documentElement.dataset.mode=MODE==='premier'?'valve':'faceit';
+  document.querySelectorAll('.modes button').forEach(x=>x.classList.toggle('on',x===b));
+  $('#out').style.display=MODE==='faceit'&&PLAYER?'grid':'none';$('#pout').style.display=MODE==='premier'&&PREM?'grid':'none';
+  if((MODE==='faceit'&&PLAYER)||(MODE==='premier'&&PREM))showFilters();else $('#filters').style.display='none';
+  if(MODE==='premier'){$('#lkeybox').open=!ls.get('lt_key')&&!PREM}
+});
+let PREM=null;
+async function steamFrom(q){
+  q=q.trim();let m;
+  if(m=q.match(/(7656\d{13})/))return m[1];
+  if(m=q.match(/steamcommunity\.com\/id\/([^/?#]+)/i)){const s=await resolveVanity(m[1]);if(s)return s;throw new Error('Не удалось раскрыть короткую ссылку Steam. Вставь ссылку вида /profiles/7656… или SteamID64.')}
+  const p=await findPlayer(q);const g=(p.games&&(p.games.cs2||p.games.csgo))||{};
+  if(!g.game_player_id)throw new Error('У этого FACEIT-профиля не найден Steam-аккаунт.');
+  return g.game_player_id;
+}
+async function analyzePremier(q){
+  $('#go').disabled=true;$('#err').textContent='Ищу Steam-аккаунт…';
+  try{
+    const sid=await steamFrom(q);
+    $('#err').textContent='Загружаю данные Leetify…';
+    const pr=await lt('/v3/profile?steam64_id='+sid);
+    let det=[];try{const r=await lt('/v3/profile/matches?steam64_id='+sid);det=Array.isArray(r)?r:(r.matches||r.items||[])}catch(e){}
+    PREM={sid,pr,det};$('#err').textContent='';renderPremier();showFilters();
+  }catch(x){$('#err').textContent=x.message}
+  $('#go').disabled=false;
+}
+function lineChart(svg,P,fmt,colorFn){
+  const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!P.length){svg.innerHTML='';return}
+    const vs=P.map(p=>p.v),mx=Math.max(...vs),mn=Math.min(...vs),pad_=(mx-mn)*.1||50,hi=mx+pad_,lo=Math.max(0,mn-pad_);
+    const L=54,R=12,T=12,B=28,cw=W-L-R,ch=H-T-B,X=i=>L+(P.length===1?cw/2:i*cw/(P.length-1)),Y=v=>T+ch-(v-lo)/(hi-lo||1)*ch;
+    let o='';for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;o+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#303030"/><text x="${L-6}" y="${Y(v)+4}" fill="#a0a0a0" font-size="12" text-anchor="end">${esc(fmt(v))}</text>`}
+    const pts=P.map((p,i)=>`${X(i)},${Y(p.v)}`).join(' ');
+    o+=`<polyline points="${pts}" fill="none" stroke="${getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#ff5500'}" stroke-width="2.5"/>`;
+    const pk=vs.indexOf(mx);
+    P.forEach((p,i)=>{o+=`<circle cx="${X(i)}" cy="${Y(p.v)}" r="${P.length>80?2.5:4}" fill="${colorFn?colorFn(p.v):(getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#ff5500')}"><title>${esc(p.lab)}: ${esc(fmt(p.v))}</title></circle>`});
+    o+=`<text x="${Math.min(Math.max(X(pk),L+30),W-R-30)}" y="${Math.max(Y(mx)-10,12)}" fill="#fff" font-size="12" text-anchor="middle">пик ${esc(fmt(mx))}</text>`;
+    const step=Math.ceil(P.length/Math.max(1,Math.floor(cw/(W<520?70:95))));
+    P.forEach((p,i)=>{if(i%step===0)o+=`<text x="${X(i)}" y="${H-8}" fill="#a0a0a0" font-size="12" text-anchor="middle">${esc(p.short)}</text>`});
+    svg.innerHTML=o};
+  draw();if(!svg._ro){svg._ro=new ResizeObserver(()=>svg._draw&&svg._draw());svg._ro.observe(svg)}svg._draw=draw;
+}
+function renderPremier(){
+  const{sid,pr,det}=PREM,rk=pr.ranks||{};
+  const from=new Date($('#d1').value+'T00:00:00').getTime(),to=new Date($('#d2').value+'T23:59:59').getTime();
+  const byId=new Map(det.map(m=>[m.id,m]));
+  const all=(pr.recent_matches||[]).filter(m=>!isFc(m)).map(m=>{const d=byId.get(m.id),me=d&&(d.stats||[]).find(s=>s.steam64_id===sid);
+    return{...m,t:Date.parse(m.finished_at),me}}).sort((a,b)=>a.t-b.t);
+  const comp=(rk.competitive||[]).filter(c=>c.rank>0).sort((a,b)=>b.rank-a.rank);
+  const tp=rk.premier;
+  const chip=(l,v)=>`<span style="display:inline-grid;gap:2px;margin-right:18px"><span class="small mut">${l}</span>${v}</span>`;
+  $('#pprof').innerHTML=`<div style="width:100%"><div class="big" style="font-size:30px">${esc(pr.name||sid)}</div>
+    <div style="margin-top:8px">${chip('Premier',tp?`<span class="rk" style="--rc:${PC(tp)}">${esc(tp.toLocaleString('ru-RU'))}</span>`:'<span class="mut">нет</span>')}
+    ${chip('Напарники',`<b>${esc(CR[rk.wingman]||'нет')}</b>`)}${chip('Лучший ранг по картам',comp.length?`<b>${esc(CR[comp[0].rank])}</b> <span class="small mut">${esc(comp[0].map_name.replace(/^de_/,''))}</span>`:'<span class="mut">нет</span>')}</div>
+    <div class="small mut" style="margin-top:8px"><a style="color:var(--valve)" href="https://leetify.com/app/profile/${encodeURIComponent(sid)}" target="_blank" rel="noopener">Leetify</a> ·
+    <a style="color:var(--valve)" href="https://steamcommunity.com/profiles/${encodeURIComponent(sid)}" target="_blank" rel="noopener">Steam</a> · всего матчей на Leetify: ${esc(pr.total_matches??'—')}
+    ${(pr.bans||[]).length?' · <span class="l">Есть бан: '+esc(pr.bans.map(b=>b.platform).join(', '))+'</span>':''}</div></div>`;
+  const F={premier:isPrem,wingman:isWing,comp:isComp}[SUB];
+  const mode=all.filter(F),inP=mode.filter(m=>m.t>=from&&m.t<=to);
+  const ranked=inP.filter(m=>m.rank>0);
+  const isR=SUB==='premier';
+  const fmtR=v=>isR?Math.round(v).toLocaleString('ru-RU'):(CR[Math.round(v)]||'—');
+  const S=series(ranked.map(m=>({t:m.t,v:m.rank})));
+  // per-map card
+  $('#mapcard').style.display=SUB==='comp'?'block':'none';
+  if(SUB==='comp'){
+    const mp=new Map();inP.forEach(m=>{const k=(m.map_name||'').replace(/^de_/,'');if(!mp.has(k))mp.set(k,[]);mp.get(k).push(m)});
+    const names=new Set([...comp.map(c=>c.map_name.replace(/^de_/,'')),...mp.keys()]);
+    const rowsM=[...names].map(n=>{const c=comp.find(c=>c.map_name.replace(/^de_/,'')===n),l=mp.get(n)||[],w=l.filter(m=>/win/i.test(m.outcome)).length,pk=Math.max(0,...l.map(m=>m.rank||0));
+      return{n,cur:c?c.rank:0,pk,l:l.length,w}}).sort((a,b)=>b.cur-a.cur||b.l-a.l);
+    $('#mapranks').innerHTML=rowsM.length?`<div class="scroll"><table><tr><th>Карта</th><th>Ранг сейчас</th><th>Пик за период</th><th class="n">Матчей</th><th class="n">Винрейт</th></tr>${rowsM.map(x=>`<tr><td>${esc(x.n)}</td><td><b>${esc(CR[x.cur]||'—')}</b></td><td>${esc(x.pk?CR[x.pk]:'—')}</td><td class="n">${x.l}</td><td class="n">${x.l?f0(x.w/x.l*100)+'%':'—'}</td></tr>`).join('')}</table></div>`:'<p class="mut">Нет рангов по картам.</p>';
+  }
+  const W=inP.filter(m=>/win/i.test(m.outcome)).length;
+  const ms=inP.filter(m=>m.me).map(m=>m.me),n=ms.length||1,sum=f=>ms.reduce((a,x)=>a+(f(x)||0),0);
+  const K=sum(x=>x.total_kills),D=sum(x=>x.total_deaths);
+  const cur=isR?(tp?tp.toLocaleString('ru-RU'):'—'):SUB==='wingman'?(CR[rk.wingman]||'—'):(comp.length?CR[comp[0].rank]:'—');
+  const T=[[isR?'Рейтинг сейчас':SUB==='wingman'?'Ранг сейчас':'Лучший ранг',cur],['Пик за период',S?fmtR(S.peak.v):'—'],['Матчей',inP.length],['Винрейт',inP.length?f0(W/inP.length*100)+'%':'—'],
+    ['K/D',ms.length?f2(D?K/D:K):'—'],['Киллов/матч',ms.length?f1(K/n):'—'],['ADR',ms.length?f1(sum(x=>x.dpr)/n):'—'],
+    ['HS% киллов',ms.length&&K?f0(sum(x=>x.total_hs_kills)/K*100)+'%':'—'],['Leetify рейтинг',inP.length?f2(inP.reduce((a,m)=>a+(m.leetify_rating||0),0)/inP.length*100):'—']];
+  $('#ptiles').innerHTML=T.map(([l,v])=>`<div class="card tile"><div class="big"${String(v).length>8?' style="font-size:20px;line-height:1.15"':''}>${esc(v)}</div><div class="lab">${l}</div></div>`).join('');
+  $('#ptitle').textContent=isR?'Рейтинг Premier по матчам':SUB==='wingman'?'Ранг в напарниках по матчам':'Ранг в соревновательном по матчам';
+  lineChart($('#pchart'),ranked.map(m=>{const d=new Date(m.t);return{v:m.rank,lab:d.toLocaleDateString('ru-RU')+(isR?'':' · '+(CR[m.rank]||''))+' · '+(m.map_name||'').replace(/^de_/,''),short:d.getDate()+' '+MON[d.getMonth()]}}),isR?fmtR:(v=>CRS[Math.round(v)]||''),isR?PC:null);
+  $('#pnote').textContent=(ranked.length?'':'За выбранные даты нет матчей этого режима с рангом. ')+`Leetify отдаёт последние ${all.length} матчей Valve${all.length?' (с '+new Date(all[0].t).toLocaleDateString('ru-RU')+')':''}; более старые через API недоступны.`;
+  const L=inP.filter(m=>m.me).map(m=>({t:m.t,k:m.me.total_kills,d:m.me.total_deaths,adr:m.me.dpr,hs:m.me.total_kills?m.me.total_hs_kills/m.me.total_kills*100:0,win:/win/i.test(m.outcome)}));
+  $('#ppeak').innerHTML=(isR?peakHTML(S,'','рейтингу'):S&&S.first!==S.last?`<div class="tiles" style="margin-bottom:14px">${[['Пик ранга',CR[S.peak.v],dstr(new Date(S.peak.t))],['Минимум',CR[S.low.v],dstr(new Date(S.low.t))],['Изменение за период',`${CR[S.first.v]} → ${CR[S.last.v]}`,'']].map(r=>`<div class="card tile" style="background:var(--card2)"><div class="lab">${r[0]}</div><div class="big" style="font-size:22px">${esc(r[1])}</div><div class="small mut">${r[2]}</div></div>`).join('')}</div>`:'<p class="mut">Нет истории ранга за этот период.</p>')+
+    (L.length?shootHTML(shootDays(L,2),'Лучший день по чистым победам'):'<p class="small mut">Подробной статистики матчей (киллы, урон) Leetify не отдал.</p>');
+  let prev=null;const rows=mode.map(m=>{let dl='';if(isR&&m.rank>0){if(prev!=null)dl=m.rank-prev;prev=m.rank}return{m,dl}}).filter(x=>x.m.t>=from&&x.m.t<=to).reverse();
+  $('#pmatches').innerHTML=rows.length?`<tr><th>Дата</th><th>Карта</th><th>Счёт</th><th>Итог</th><th class="n">${isR?'Рейтинг':'Ранг'}</th>${isR?'<th class="n">±</th>':''}<th class="n">K/D/A</th><th class="n">ADR</th><th class="n">Leetify</th></tr>`+
+    rows.map(({m,dl})=>{const e=m.me,w=/win/i.test(m.outcome),t=/tie|draw/i.test(m.outcome);
+      return`<tr><td>${new Date(m.t).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'})}</td><td>${esc((m.map_name||'').replace(/^de_/,''))}</td><td>${esc((m.score||[]).join(' : '))}</td>
+      <td class="${t?'':w?'w':'l'}">${t?'Ничья':w?'W':'L'}</td><td class="n">${m.rank?(isR?`<span style="color:${PC(m.rank)}">${esc(m.rank.toLocaleString('ru-RU'))}</span>`:esc(CR[m.rank]||m.rank)):'—'}</td>
+      ${isR?`<td class="n ${dl>0?'w':dl<0?'l':''}">${dl!==''?(dl>0?'+':'')+dl:''}</td>`:''}<td class="n">${e?`${e.total_kills}/${e.total_deaths}/${e.total_assists}`:'—'}</td><td class="n">${e?f1(e.dpr):'—'}</td><td class="n">${m.leetify_rating!=null?f2(m.leetify_rating*100):'—'}</td></tr>`}).join(''):'<tr><td class="mut">Матчей этого режима за выбранные даты нет.</td></tr>';
+  const rt=pr.rating||{},st=pr.stats||{};
+  const SK=[['Аим',rt.aim,f1],['Позиционка',rt.positioning,f1],['Гранаты',rt.utility,f1],['Время реакции',st.reaction_time_ms,x=>f0(x)+' мс'],['Префаер (preaim)',st.preaim,x=>f1(x)+'°'],
+    ['Точность в голову',st.accuracy_head,x=>f1(x)+'%'],['Точность (враг виден)',st.accuracy_enemy_spotted,x=>f1(x)+'%'],['Точность спрея',st.spray_accuracy,x=>f1(x)+'%'],
+    ['Контр-стрейф',st.counter_strafing_good_shots_ratio,x=>f0(x)+'%'],['Урон HE',st.he_foes_damage_avg,f1]].filter(x=>x[1]!=null);
+  $('#pskill').innerHTML=SK.length?`<div class="tiles">${SK.map(([l,v,f])=>`<div class="card tile" style="background:var(--card2)"><div class="big" style="font-size:26px">${esc(f(v))}</div><div class="lab">${l}</div></div>`).join('')}</div>`:'<p class="mut">Профиль скрыт.</p>';
+  $('#out').style.display='none';$('#pout').style.display='grid';
+}
+
+// ======== История профиля FACEIT ========
+function renderTimeline(P,p){
+  const S=P.self||[],box=$('#ptl');
+  if(!S.length){box.innerHTML='<p class="mut">В истории матчей за этот период нет данных о профиле.</p>';return}
+  const d=t=>new Date(t).toLocaleDateString('ru-RU');
+  const runs=key=>{const r=[];for(const x of S){const v=x[key];if(v==null||v==='')continue;const l=r[r.length-1];if(l&&l.v===v){l.to=x.t;l.n++}else r.push({v,from:x.t,to:x.t,n:1})}return r};
+  const av=runs('av'),nk=runs('nick'),gn=runs('gn'),lv=runs('lvl');
+  // уникальные аватарки (последнее появление)
+  const ua=[];av.forEach(r=>{const e=ua.find(x=>x.v===r.v);if(e){e.to=r.to;e.n+=r.n}else ua.push({...r})});
+  const peak=lv.reduce((a,r)=>!a||r.v>a.v?r:a,null);
+  const ev=[];
+  for(let i=1;i<lv.length;i++)ev.push({t:lv[i].from,h:`Уровень <b style="color:${LC(lv[i-1].v)}">${lv[i-1].v}</b> → <b style="color:${LC(lv[i].v)}">${lv[i].v}</b> ${lv[i].v>lv[i-1].v?'<span class="w">▲</span>':'<span class="l">▼</span>'}`});
+  for(let i=1;i<nk.length;i++)ev.push({t:nk[i].from,h:`Сменил ник FACEIT: <b>${esc(nk[i-1].v)}</b> → <b>${esc(nk[i].v)}</b>`});
+  for(let i=1;i<gn.length;i++)ev.push({t:gn[i].from,h:`Сменил ник в игре: <b>${esc(gn[i-1].v)}</b> → <b>${esc(gn[i].v)}</b>`});
+  for(let i=1;i<av.length;i++)ev.push({t:av[i].from,h:`Сменил аватарку <img src="${esc(av[i].v)}" alt="" style="width:28px;height:28px;border-radius:3px;vertical-align:middle;object-fit:cover">`});
+  ev.sort((a,b)=>b.t-a.t);
+  // ступенчатый график уровня
+  const W=600,H=120,t0=S[0].t,t1=S[S.length-1].t||t0+1,X=t=>(t-t0)/((t1-t0)||1)*(W-20)+10,Y=v=>H-10-(v-1)/9*(H-20);
+  let path='';S.forEach((x,i)=>{if(!x.lvl)return;path+=(path?`H${X(x.t)}V${Y(x.lvl)}`:`M${X(x.t)} ${Y(x.lvl)}`)});
+  box.innerHTML=`<div class="tiles" style="margin-bottom:14px">
+     <div class="card tile" style="background:var(--card2)"><div class="lab">Пик уровня за период</div><div class="big" style="font-size:30px;color:${LC(peak&&peak.v)}">${peak?peak.v:'—'}</div><div class="small mut">${peak?'впервые '+d(peak.from):''}</div></div>
+     <div class="card tile" style="background:var(--card2)"><div class="lab">Уровень в начале → сейчас</div><div class="big" style="font-size:30px">${lv.length?lv[0].v+' → '+lv[lv.length-1].v:'—'}</div><div class="small mut">${d(S[0].t)} — ${d(t1)}</div></div>
+     <div class="card tile" style="background:var(--card2)"><div class="lab">Ников FACEIT</div><div class="big" style="font-size:30px">${new Set(nk.map(r=>r.v)).size}</div></div>
+     <div class="card tile" style="background:var(--card2)"><div class="lab">Аватарок</div><div class="big" style="font-size:30px">${ua.length}</div></div></div>
+   <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:130px;display:block;margin-bottom:12px" preserveAspectRatio="none" aria-label="Уровень FACEIT по датам">
+     ${[1,4,8,10].map(v=>`<line x1="0" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="#333" vector-effect="non-scaling-stroke"/>`).join('')}
+     <path d="${path}" fill="none" stroke="#ff5500" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>
+   <h3 style="font:700 18px Play;margin:6px 0 10px">Аватарки</h3>
+   <div class="avs">${ua.slice().reverse().map(r=>`<figure><img src="${esc(r.v)}" alt="Аватарка" loading="lazy" onerror="this.style.opacity=.25"><figcaption class="small mut">${d(r.from)}${r.to!==r.from?'<br>— '+d(r.to):''}</figcaption></figure>`).join('')}</div>
+   <div class="two" style="margin-top:14px">
+     <div><h3 style="font:700 18px Play;margin:0 0 8px">Ники</h3><table>${nk.slice().reverse().map(r=>`<tr><td><b>${esc(r.v)}</b></td><td class="n mut small">${d(r.from)} — ${d(r.to)}</td><td class="n small">${r.n} м.</td></tr>`).join('')}
+       ${gn.length?`<tr><td colspan="3" class="mut small" style="padding-top:14px">Ник в игре (Steam)</td></tr>`+gn.slice().reverse().map(r=>`<tr><td>${esc(r.v)}</td><td class="n mut small">${d(r.from)} — ${d(r.to)}</td><td class="n small">${r.n} м.</td></tr>`).join(''):''}</table></div>
+     <div><h3 style="font:700 18px Play;margin:0 0 8px">Что менялось</h3>${ev.length?`<ul class="tl">${ev.slice(0,30).map(e=>`<li><span class="small mut">${d(e.t)}</span><br>${e.h}</li>`).join('')}</ul>`:'<p class="mut">За этот период ник, аватарка и уровень не менялись.</p>'}</div>
+   </div>
+   <p class="small mut" style="margin:10px 0 0">Собрано из истории матчей: FACEIT сохраняет ник, аватарку и уровень игрока в каждом матче. Старая аватарка видна, только если FACEIT ещё хранит картинку.</p>`;
+}
+
+// ======== ИТОГИ ГОДА (Wrapped) ========
+// ▼ ПОКУПКА ДАННЫХ. Сейчас всё бесплатно (бета).
+// Когда подключишь оплату: SHOP.paid=true, впиши цены и проверку покупки в hasPremium().
+const SHOP={paid:false,items:{faceit:{name:'Итоги года FACEIT',price:''},valve:{name:'Итоги года CS2 · Valve',price:''}}};
+const PREMIUM_REQUIRED=SHOP.paid;
+function hasPremium(kind){return!SHOP.paid}
+function priceLabel(kind){const it=SHOP.items[kind];return SHOP.paid?(it.price?'Купить за '+it.price:'Купить'):'Бесплатно в бета-версии'}
+const YR=new Date().getFullYear();
+$('#wraph').textContent=`Итоги ${YR} года на FACEIT`;$('#wrapprice').textContent='Покупка данных · '+priceLabel('faceit');
+const MN=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const MNg=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const dd=t=>{const d=new Date(t);return d.getDate()+' '+MNg[d.getMonth()]};
+function calcWrap(L,P,p,elo){
+  const n=L.length,w=L.filter(x=>x.win).length,S=f=>L.reduce((a,x)=>a+(f(x)||0),0);
+  const K=S(x=>x.k),D=S(x=>x.d);
+  const now=new Date(),curM=now.getFullYear()===YR?now.getMonth():11;
+  const mo=Array.from({length:12},(_,i)=>({i,n:0,w:0,k:0,d:0}));
+  L.forEach(x=>{const m=mo[x.date.getMonth()];m.n++;if(x.win)m.w++;m.k+=x.k;m.d+=x.d});
+  const past=mo.slice(0,curM+1);
+  const active=past.slice().sort((a,b)=>b.n-a.n)[0];
+  const quiet=past.filter(m=>m.n>0).sort((a,b)=>a.n-b.n)[0];
+  const zero=past.filter(m=>!m.n).map(m=>MN[m.i]);
+  const bm=past.filter(m=>m.n>=5);
+  const bestWr=bm.slice().sort((a,b)=>b.w/b.n-a.w/a.n)[0],bestKd=bm.slice().sort((a,b)=>b.k/(b.d||1)-a.k/(a.d||1))[0];
+  const days=[...new Set(L.map(x=>ymd(x.date)))].sort();
+  const elapsed=Math.max(1,Math.round((Math.min(now,new Date(YR,11,31))-new Date(YR,0,1))/864e5)+1);
+  let gap={n:0};for(let i=1;i<days.length;i++){const a=new Date(days[i-1]),b=new Date(days[i]),g=Math.round((b-a)/864e5)-1;if(g>gap.n)gap={n:g,from:a.getTime()+864e5,to:b.getTime()-864e5}}
+  const dm=new Map();L.forEach(x=>{const k=ymd(x.date);if(!dm.has(k))dm.set(k,{t:x.t,n:0,w:0,k:0});const o=dm.get(k);o.n++;if(x.win)o.w++;o.k+=x.k});
+  const bestDay=[...dm.values()].filter(x=>x.n>=2).sort((a,b)=>(b.w*2-b.n)-(a.w*2-a.n)||b.k-a.k)[0];
+  const mates=(P.mates||[]).filter(x=>x.n>=2).sort((a,b)=>b.n-a.n).slice(0,3);
+  const bestMate=(P.mates||[]).filter(x=>x.n>=5).sort((a,b)=>b.w/b.n-a.w/a.n)[0];
+  const mp=new Map();L.forEach(x=>{if(!mp.has(x.map))mp.set(x.map,{m:x.map,n:0,w:0,k:0,d:0});const o=mp.get(x.map);o.n++;if(x.win)o.w++;o.k+=x.k;o.d+=x.d});
+  const maps=[...mp.values()].sort((a,b)=>b.n-a.n);
+  const bestMap=maps.filter(m=>m.n>=3).sort((a,b)=>b.w/b.n-a.w/a.n)[0];
+  const awp=S(x=>x.sn),pis=S(x=>x.pk),oth=S(x=>x.kn)+S(x=>x.zs),rif=Math.max(0,K-awp-pis-oth),hs=S(x=>x.hsn);
+  const topK=L.slice().sort((a,b)=>b.k-a.k)[0],topAwp=L.slice().sort((a,b)=>b.sn-a.sn)[0],topAdr=L.slice().sort((a,b)=>b.adr-a.adr)[0];
+  const self=(P.self||[]).filter(x=>x.lvl);const pk=self.reduce((a,x)=>!a||x.lvl>a.lvl?x:a,null);
+  let st=0,bs=0;L.forEach(x=>{st=x.win?st+1:0;bs=Math.max(bs,st)});
+  return{p,n,w,wr:n?w/n*100:0,K,D,kd:D?K/D:K,days:days.length,elapsed,mo,curM,active,quiet,zero,bestWr,bestKd,gap,bestDay,mates,bestMate,maps,bestMap,
+    awp,pis,rif,hs,topK,topAwp,topAdr,pk,elo,streak:bs,adr:n?S(x=>x.adr)/n:0,curElo:eloOf(p),curLvl:lvlOf(p)};
+}
+// ---- рисование ----
+const CW=1080,CH=1920;
+const PAL=[['#ff5500','#5a1400','#ffd2bd'],['#ff3d6e','#2e0820','#ffc7d6'],['#ffb000','#8a2a00','#fff0c2'],['#ff6a1a','#140806','#ffd9c4'],['#7b3cff','#150a33','#ddd0ff'],['#e63900','#1a0602','#ffd0bf'],['#1c1c1c','#ff5500','#ffd2bd']];
+function F(s,w){return `${w||700} ${s}px Play, Roboto, sans-serif`}
+function T(c,s,x,y,size,o={}){c.font=F(size,o.w);c.fillStyle=o.c||'#fff';c.textAlign=o.a||'left';c.textBaseline=o.b||'alphabetic';
+  if(o.max){let z=size;while(z>14&&c.measureText(s).width>o.max){z-=2;c.font=F(z,o.w)}}c.fillText(s,x,y)}
+function logo(c,x,y,s,m,l,d,wc){const k=s/64,P=(pts,f)=>{c.beginPath();pts.forEach((v,i)=>i?c.lineTo(x+v[0]*k,y+v[1]*k):c.moveTo(x+v[0]*k,y+v[1]*k));c.closePath();c.fillStyle=f;c.fill()};
+  P([[12,6],[64,6],[64,56],[56,64],[4,64],[4,16]],d);P([[10,2],[60,2],[60,52],[52,60],[2,60],[2,12]],m);
+  P([[10,2],[60,2],[56,6],[12,6],[6,13],[6,56],[2,60],[2,12]],l);P([[31,12],[51,54],[42,54],[31,31],[20,54],[11,54]],wc||'#fff');P([[31,38],[35,47],[27,47]],m)}
+function frame(c,i,title,D){
+  const P=D.pal||PAL,TOT=D.total||7;const[a,b,soft]=P[i%P.length];const g=c.createLinearGradient(0,0,CW,CH);g.addColorStop(0,a);g.addColorStop(1,b);c.fillStyle=g;c.fillRect(0,0,CW,CH);
+  c.save();c.globalAlpha=.13;c.fillStyle='#fff';
+  c.beginPath();c.moveTo(CW*.55,0);c.lineTo(CW,0);c.lineTo(CW,CH*.38);c.closePath();c.fill();
+  c.beginPath();c.moveTo(0,CH*.72);c.lineTo(CW*.62,CH);c.lineTo(0,CH);c.closePath();c.fill();
+  c.globalAlpha=.08;c.beginPath();c.moveTo(-200,CH*.3);c.lineTo(CW+200,CH*.62);c.lineTo(CW+200,CH*.7);c.lineTo(-200,CH*.38);c.closePath();c.fill();c.restore();
+  c.save();c.globalAlpha=.10;logo(c,CW-520,CH-640,560,'#fff','#fff','#000','#000');c.restore();
+  if(D.kind==='valve')logo(c,72,84,88,'#3d7eff','#86b6ff','#1b3f99');else logo(c,72,84,88,'#ff5500','#ff8a4c','#a83600');
+  T(c,'АНАЛИЗАТОР',180,122,34,{});T(c,`ИТОГИ ${YR}`,180,160,26,{c:soft,w:700});
+  T(c,D.p.nickname,CW-72,140,32,{a:'right',c:soft,max:420});
+  for(let k=0;k<TOT;k++){c.fillStyle=k<=i?'#fff':'#ffffff40';c.fillRect(72+k*((CW-144)/TOT)+4,46,(CW-144)/TOT-8,6)}
+  T(c,title,72,340,84,{max:CW-144});
+  T(c,'CS2 · stats',72,CH-70,26,{c:soft,w:400});T(c,D.kind==='valve'?'итоги CS2 · Valve':'итоги FACEIT',CW-72,CH-70,26,{a:'right',c:soft,w:400});
+  return soft;
+}
+function big(c,v,x,y,size,o){T(c,String(v),x,y,size,{...o,w:700})}
+function rowItem(c,y,num,name,sub,soft,img){
+  c.fillStyle='#00000033';c.fillRect(72,y-92,CW-144,150);
+  T(c,num,110,y+10,72,{c:soft});
+  T(c,name,240,y-6,54,{max:CW-380});T(c,sub,240,y+44,32,{c:soft,w:400,max:CW-380});
+}
+function bars(c,x,y,w,h,vals,labels,soft,hi){
+  const mx=Math.max(...vals,1),bw=w/vals.length;
+  vals.forEach((v,i)=>{const bh=v/mx*h;c.fillStyle=i===hi?'#fff':(v?'#ffffffaa':'#ffffff26');c.fillRect(x+i*bw+6,y+h-Math.max(bh,v?8:4),bw-12,Math.max(bh,v?8:4));
+    T(c,labels[i],x+i*bw+bw/2,y+h+40,24,{a:'center',c:soft,w:400})});
+}
+function slides(D){
+  const out=[];const mk=fn=>{const cv=document.createElement('canvas');cv.width=CW;cv.height=CH;fn(cv.getContext('2d'));out.push(cv)};
+  // 1. Обложка
+  mk(c=>{const s=frame(c,0,`Твой ${YR} на FACEIT`,D);
+    T(c,'сыграно матчей',72,560,40,{c:s,w:400});big(c,D.n,72,830,300,{max:CW-144});
+    const st=[['побед',D.w],['винрейт',Math.round(D.wr)+'%'],['убийств',D.K.toLocaleString('ru-RU')],['игровых дней',D.days]];
+    st.forEach(([l,v],i)=>{const x=72+(i%2)*470,y=1060+Math.floor(i/2)*230;big(c,v,x,y,110,{max:440});T(c,l,x,y+50,34,{c:s,w:400})});
+    T(c,`Лучшая серия побед: ${D.streak} подряд`,72,1600,40,{c:s,max:CW-144});
+    if(D.curLvl)T(c,`Сейчас: ${D.curLvl} уровень · ${D.curElo} ELO`,72,1660,40,{c:s,max:CW-144});});
+  // 2. Тиммейты
+  mk(c=>{const s=frame(c,1,'Твоя команда',D);
+    T(c,'С кем ты играл чаще всего',72,420,40,{c:s,w:400});
+    if(!D.mates.length)T(c,'Ты играл соло — без постоянных тиммейтов',72,700,48,{max:CW-144});
+    const DL=(D.duel&&D.duel.length?D.duel:D.mates.map(m=>({...m,cnt:0})));
+    DL.forEach((o,i)=>{const y=470+i*350;c.fillStyle='#00000038';c.fillRect(72,y,CW-144,320);c.fillStyle='#fff';c.fillRect(72,y,10,320);
+      T(c,'#'+(i+1),110,y+80,56,{c:s});T(c,o.nick,200,y+80,56,{max:CW-300});
+      T(c,`${o.n} матчей вместе · ${o.w} побед · ${o.n-o.w} поражений`,110,y+135,32,{c:s,w:400,max:CW-220});
+      if(o.cnt){const t=(o.top[0]+o.top[1])||1,kd=x=>x.d?x.k/x.d:x.k,bw=CW-220;
+        T(c,`Выше в табе: ты ${o.top[0]} · ${o.nick} ${o.top[1]}`,110,y+190,34,{max:bw});
+        c.fillStyle='#ffffff40';c.fillRect(110,y+208,bw,18);c.fillStyle='#fff';c.fillRect(110,y+208,bw*o.top[0]/t,18);
+        T(c,`K/D: ты ${kd(o.me).toFixed(2)} · ${o.nick} ${kd(o.him).toFixed(2)}   ADR: ${(o.me.adr/o.cnt).toFixed(0)} · ${(o.him.adr/o.cnt).toFixed(0)}`,110,y+280,32,{c:s,w:400,max:bw});
+      }else T(c,`Винрейт вместе ${Math.round(o.w/o.n*100)}%`,110,y+200,34,{});});
+    if(D.bestMate){T(c,'Лучший тиммейт по винрейту',72,1560,34,{c:s,w:400});big(c,D.bestMate.nick,72,1650,70,{max:600});
+      T(c,`${Math.round(D.bestMate.w/D.bestMate.n*100)}% побед · ${D.bestMate.n} матчей`,CW-72,1650,38,{a:'right',c:s})}});
+  // 3. Карты
+  mk(c=>{const s=frame(c,2,'Твои карты',D);
+    T(c,'Где ты играл больше всего',72,420,40,{c:s,w:400});
+    const top=D.maps.slice(0,5),mx=Math.max(...top.map(m=>m.n),1);
+    top.forEach((m,i)=>{const y=540+i*150;T(c,m.m,72,y,54,{max:420});T(c,`${m.n} м. · ${Math.round(m.w/m.n*100)}%`,CW-72,y,38,{a:'right',c:s,w:400});
+      c.fillStyle='#ffffff30';c.fillRect(72,y+24,CW-144,22);c.fillStyle='#fff';c.fillRect(72,y+24,(CW-144)*m.n/mx,22)});
+    if(D.bestMap){c.fillStyle='#00000030';c.fillRect(72,1330,CW-144,330);T(c,'Лучший винрейт',110,1410,36,{c:s,w:400});
+      big(c,D.bestMap.m,110,1530,110,{max:600});big(c,Math.round(D.bestMap.w/D.bestMap.n*100)+'%',CW-110,1530,110,{a:'right'});
+      T(c,`${D.bestMap.n} матчей · K/D ${(D.bestMap.k/(D.bestMap.d||1)).toFixed(2)}`,110,1610,36,{c:s,w:400})}});
+  // 4. Лучший период
+  mk(c=>{const s=frame(c,3,'Твой лучший период',D);
+    let y=470;const card=(lab,val,sub)=>{c.fillStyle='#ffffff14';c.fillRect(72,y,CW-144,270);c.fillStyle=PAL[3][0];c.fillRect(72,y,10,270);
+      T(c,lab,120,y+70,36,{c:s,w:400});big(c,val,120,y+175,92,{max:CW-240});T(c,sub,120,y+235,34,{c:s,w:400,max:CW-240});y+=310};
+    if(D.elo&&D.elo.peak)card('Пик ELO',`${Math.round(D.elo.peak.v)} ELO`,dd(D.elo.peak.t)+(D.elo.rise.v?` · подъём +${Math.round(D.elo.rise.v)} ELO`:''));
+    else if(D.pk)card('Пик уровня',`${D.pk.lvl} уровень`,'впервые '+dd(D.pk.t));
+    if(D.bestWr)card('Лучший месяц',MN[D.bestWr.i],`винрейт ${Math.round(D.bestWr.w/D.bestWr.n*100)}% · ${D.bestWr.n} матчей`);
+    if(D.bestKd&&(!D.bestWr||D.bestKd.i!==D.bestWr.i))card('Лучшая стрельба',MN[D.bestKd.i],`K/D ${(D.bestKd.k/(D.bestKd.d||1)).toFixed(2)}`);
+    if(D.bestDay&&y<1500)card('Лучший день',dd(D.bestDay.t),`${D.bestDay.w} побед из ${D.bestDay.n} · ${D.bestDay.k} убийств`);});
+  // 5. Активность
+  mk(c=>{const s=frame(c,4,'Когда ты играл',D);
+    T(c,'Матчи по месяцам',72,420,40,{c:s,w:400});
+    bars(c,72,480,CW-144,420,D.mo.map(m=>m.n),['Я','Ф','М','А','М','И','И','А','С','О','Н','Д'],s,D.active?D.active.i:-1);
+    const info=[[D.active?MN[D.active.i]:'—','самый активный месяц',D.active?D.active.n+' матчей':''],[D.quiet?MN[D.quiet.i]:'—','меньше всего играл',D.quiet?D.quiet.n+' матчей':''],
+      [D.gap.n?D.gap.n+' дн.':'—','самый долгий перерыв',D.gap.n?dd(D.gap.from)+' — '+dd(D.gap.to):''],[D.elapsed-D.days,'дней без FACEIT',`из ${D.elapsed} дней года`]];
+    info.forEach(([v,l,sub],i)=>{const x=72+(i%2)*470,y=1150+Math.floor(i/2)*270;big(c,v,x,y,80,{max:440});T(c,l,x,y+50,32,{c:s,w:400});T(c,sub,x,y+92,28,{c:s,w:400,max:440})});
+    if(D.zero.length)T(c,'Совсем не играл: '+D.zero.join(', '),72,1720,32,{c:s,w:400,max:CW-144});});
+  // 6. Стрельба
+  mk(c=>{const s=frame(c,5,'Твоя стрельба',D);
+    const tot=Math.max(1,D.K),rows=[['AWP',D.awp],['Винтовки (AK, M4 и др.)',D.rif],['Пистолеты',D.pis]];
+    rows.forEach(([l,v],i)=>{const y=520+i*210;T(c,l,72,y,44,{max:640});big(c,v.toLocaleString('ru-RU'),CW-72,y,64,{a:'right'});
+      c.fillStyle='#ffffff26';c.fillRect(72,y+30,CW-144,26);c.fillStyle='#fff';c.fillRect(72,y+30,(CW-144)*v/tot,26);T(c,Math.round(v/tot*100)+'% убийств · '+(v/Math.max(1,D.n)).toFixed(1)+' за матч',72,y+100,30,{c:s,w:400})});
+    c.fillStyle='#00000030';c.fillRect(72,1170,CW-144,240);T(c,'Хедшотов за год',110,1240,36,{c:s,w:400});big(c,D.hs.toLocaleString('ru-RU'),110,1350,100,{});T(c,Math.round(D.hs/tot*100)+'% убийств',CW-110,1350,48,{a:'right'});
+    if(D.topK)T(c,`Лучший матч: ${D.topK.k} убийств на ${D.topK.map}, ${dd(D.topK.t)}`,72,1500,38,{max:CW-144});
+    if(D.topAwp&&D.topAwp.sn)T(c,`Больше всего с AWP: ${D.topAwp.sn} за матч, ${dd(D.topAwp.t)}`,72,1570,38,{c:s,max:CW-144});
+    T(c,'AK и M4 FACEIT не разделяет — они вместе в «винтовках».',72,1680,28,{c:s,w:400,max:CW-144});});
+  // 7. Итог
+  mk(c=>{const s=frame(c,6,`${D.p.nickname}: ${YR}`,D);
+    const g=[['матчей',D.n],['винрейт',Math.round(D.wr)+'%'],['K/D',D.kd.toFixed(2)],['ADR',D.adr.toFixed(1)],['карта года',D.maps[0]?D.maps[0].m:'—'],['тиммейт года',D.mates[0]?D.mates[0].nick:'—'],
+      ['лучший месяц',D.bestWr?MN[D.bestWr.i]:'—'],[D.elo&&D.elo.peak?'пик ELO':'пик уровня',D.elo&&D.elo.peak?Math.round(D.elo.peak.v):(D.pk?D.pk.lvl:'—')]];
+    g.forEach(([l,v],i)=>{const x=72+(i%2)*470,y=560+Math.floor(i/2)*260;c.fillStyle='#ffffff12';c.fillRect(x,y-130,440,220);big(c,v,x+30,y,74,{max:380});T(c,l,x+30,y+50,32,{c:s,w:400})});
+    T(c,'Сделано в «Анализаторе» · CS2 stats',72,1680,34,{c:s,w:400});});
+  return out;
+}
+// ---- просмотр ----
+let WS=[],WI=0;
+function wvShow(i){WI=Math.max(0,Math.min(WS.length-1,i));$('#wvimg').src=WS[WI];$('#wvpr').innerHTML=WS.map((_,k)=>`<i class="${k<=WI?'on':''}"></i>`).join('');$('#wvmsg').textContent=`${WI+1} из ${WS.length}`}
+function dl(url,name){const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove()}
+$('#wvl').onclick=$('#wvp').onclick=()=>wvShow(WI-1);$('#wvr').onclick=$('#wvn').onclick=()=>wvShow(WI+1);
+$('#wvx').onclick=()=>{$('#wv').style.display='none';document.body.style.overflow=''};
+$('#wvd').onclick=()=>dl(WS[WI],`itogi-${YR}-${WI+1}.png`);
+$('#wva').onclick=async()=>{for(let k=0;k<WS.length;k++){dl(WS[k],`itogi-${YR}-${k+1}.png`);await new Promise(r=>setTimeout(r,350))}};
+$('#wvs').onclick=async()=>{try{const b=await (await fetch(WS[WI])).blob(),f=new File([b],`itogi-${YR}-${WI+1}.png`,{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:`Мои итоги ${YR}`});else $('#wvmsg').textContent='На этом устройстве «Поделиться» недоступно — скачай картинку.'}catch(e){}};
+{let sx=null;const st=document.querySelector('#wv .st');
+st.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
+st.addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>40)wvShow(WI+(dx<0?1:-1));sx=null},{passive:true});}
+document.addEventListener('keydown',e=>{if($('#wv').style.display!=='flex')return;if(e.key==='Escape')$('#wvx').click();if(e.key==='ArrowRight')wvShow(WI+1);if(e.key==='ArrowLeft')wvShow(WI-1)});
+$('#wrapgo').onclick=async()=>{
+  if(!PLAYER)return;const btn=$('#wrapgo'),old=btn.textContent;
+  if(!hasPremium('faceit')){$('#err').textContent='Итоги года — платная покупка данных. Оплата скоро. Вопросы — '+SUPPORT_EMAIL;return}
+  btn.disabled=true;
+  try{
+    const p=PLAYER,from=new Date(YR,0,1).getTime(),to=Date.now();
+    btn.textContent='Собираю матчи за год…';
+    const L=await loadMatches(p.player_id,from,to);$('#err').textContent='';
+    btn.textContent='Собираю тиммейтов…';
+    let hist=[];try{hist=await loadHistory(p.player_id,from,to)}catch(e){}
+    const P=people(hist,p.player_id);
+    btn.textContent='Сравниваю с тиммейтами…';
+    let DU=[];try{DU=await duel((P.mates||[]).filter(x=>x.n>=2).sort((a,b)=>b.n-a.n).slice(0,3),p.player_id,60)}catch(e){}
+    let elo=null;const sid=(p.games&&(p.games.cs2||p.games.csgo)||{}).game_player_id;
+    if(sid){try{const pr=await lt('/v3/profile?steam64_id='+sid);const fm=(pr.recent_matches||[]).filter(m=>/faceit/i.test(m.data_source)&&m.rank>100).map(m=>({t:Date.parse(m.finished_at),v:m.rank})).filter(x=>x.t>=from).sort((a,b)=>a.t-b.t);if(fm.length>1)elo=series(fm)}catch(e){}}
+    if(!L.length){$('#err').textContent=`За ${YR} год у игрока нет матчей CS2 на FACEIT.`;return}
+    btn.textContent='Рисую картинки…';
+    try{await document.fonts.load('700 80px Play');await document.fonts.load('400 40px Play')}catch(e){}
+    const D=calcWrap(L,P,p,elo);D.duel=DU;
+    WS=slides(D).map(cv=>cv.toDataURL('image/png'));
+    $('#wv').style.display='flex';document.body.style.overflow='hidden';wvShow(0);
+  }catch(x){$('#err').textContent=x.message||'Не получилось собрать итоги.'}
+  finally{btn.disabled=false;btn.textContent=old}
+};
+
+// ======== Дуэль с тиммейтами ========
+async function duel(mates,pid,cap){
+  const ids=[...new Set(mates.flatMap(m=>m.ids.slice(-cap)))];
+  const res=new Map();
+  for(let i=0;i<ids.length;i+=6){
+    const part=await Promise.all(ids.slice(i,i+6).map(id=>api('/matches/'+id+'/stats').catch(()=>null)));
+    part.forEach((r,j)=>{if(r)res.set(ids[i+j],r)});
+  }
+  return mates.map(m=>{
+    const o={id:m.id,nick:m.nick,av:m.av,n:m.n,w:m.w,cnt:0,top:[0,0,0],me:{k:0,d:0,adr:0},him:{k:0,d:0,adr:0}};
+    m.ids.forEach(id=>{const r=res.get(id);if(!r)return;
+      (r.rounds||[]).forEach(rd=>{const pl=(rd.teams||[]).flatMap(t=>t.players||[]);const a=pl.find(p=>p.player_id===pid),b=pl.find(p=>p.player_id===m.id);if(!a||!b)return;
+        const sa=a.player_stats||{},sb=b.player_stats||{},ka=num(sa.Kills),kb=num(sb.Kills),da=num(sa.Deaths),db=num(sb.Deaths),xa=num(sa.ADR),xb=num(sb.ADR);
+        o.cnt++;o.me.k+=ka;o.me.d+=da;o.me.adr+=xa;o.him.k+=kb;o.him.d+=db;o.him.adr+=xb;
+        if(ka>kb||(ka===kb&&xa>xb))o.top[0]++;else if(kb>ka||(ka===kb&&xb>xa))o.top[1]++;else o.top[2]++})});
+    return o});
+}
+function duelHTML(L){
+  if(!L.length)return'<p class="mut">Нет тиммейтов, с кем сыграно 2+ матча.</p>';
+  const row=(lab,a,b,fmt,hi)=>{const wa=hi?a>b:a<b,wb=hi?b>a:b<a;return`<span class="a"><b class="${wa?'win':''}">${fmt(a)}</b></span><span class="m">${lab}</span><span><b class="${wb?'win':''}">${fmt(b)}</b></span>`};
+  return L.map(o=>{const c=o.cnt||1,kd=x=>x.d?x.k/x.d:x.k,t=o.top[0]+o.top[1]||1;
+    return`<div class="dc"><div class="nm"><button type="button" class="lk" data-pid="${esc(o.id)}">${esc(o.nick)}</button><span class="small mut">${o.n} матчей вместе</span></div>
+    <div class="small" style="margin-top:4px"><span class="w">${o.w} побед</span> · <span class="l">${o.n-o.w} поражений</span> · винрейт ${f0(o.w/o.n*100)}%</div>
+    ${o.cnt?`<div class="vs"><span class="a small mut">Ты</span><span></span><span class="small mut">${esc(o.nick)}</span>
+      ${row('выше в табе',o.top[0],o.top[1],x=>x+' раз',1)}${row('K/D',kd(o.me),kd(o.him),f2,1)}${row('ADR',o.me.adr/c,o.him.adr/c,f1,1)}${row('убийств/матч',o.me.k/c,o.him.k/c,f1,1)}</div>
+    <div class="tab" title="Кто чаще выше в табе"><i style="width:${o.top[0]/t*100}%;background:var(--acc)"></i><i style="width:${o.top[1]/t*100}%;background:#888"></i></div>
+    <div class="small mut" style="margin-top:6px">По ${o.cnt} общим матчам. Таб — по убийствам, при равенстве по ADR.</div>`:'<p class="small mut">Статистика общих матчей не загрузилась.</p>'}</div>`}).join('');
+}
+async function loadDuel(p){
+  const me=p.player_id,top=(PEOPLE.mates||[]).filter(x=>x.n>=2).sort((a,b)=>b.n-a.n).slice(0,3);
+  if(!top.length){$('#duel').innerHTML=duelHTML([]);return}
+  $('#duel').innerHTML='<p class="mut small">Сравниваю тебя с тиммейтами…</p>';
+  try{const L=await duel(top,me,40);if(PLAYER.player_id!==me)return;$('#duel').innerHTML=duelHTML(L)}catch(e){$('#duel').innerHTML='<p class="mut small">Не удалось загрузить сравнение.</p>'}
+}
+
+// ======== ИТОГИ ГОДА CS2 · Valve ========
+const PALV=[['#2f7dff','#0a1a3d','#d6e4ff'],['#5b5bff','#140f3d','#ddddff'],['#00a3ff','#032a44','#ccecff'],['#3d7eff','#08101c','#d6e4ff'],['#7a5cff','#160f33','#e2dbff'],['#1f8fff','#061428','#d0e8ff']];
+$('#vwraph').textContent=`Итоги ${YR} года в CS2`;$('#vwrapprice').textContent='Покупка данных · '+priceLabel('valve');
+function calcValve(){
+  const{sid,pr,det}=PREM,byId=new Map(det.map(m=>[m.id,m]));
+  const from=new Date(YR,0,1).getTime(),now=new Date();
+  const L=(pr.recent_matches||[]).filter(m=>!isFc(m)).map(m=>{const d=byId.get(m.id),me=d&&(d.stats||[]).find(s=>s.steam64_id===sid);return{...m,t:Date.parse(m.finished_at),me,win:/win/i.test(m.outcome)}}).filter(m=>m.t>=from).sort((a,b)=>a.t-b.t);
+  const n=L.length,w=L.filter(m=>m.win).length,ms=L.filter(m=>m.me),S=f=>ms.reduce((a,m)=>a+(f(m.me)||0),0),K=S(x=>x.total_kills),D=S(x=>x.total_deaths),HS=S(x=>x.total_hs_kills);
+  const prem=L.filter(m=>isPrem(m)&&m.rank>0);const Sr=series(prem.map(m=>({t:m.t,v:m.rank})));
+  const curM=now.getFullYear()===YR?now.getMonth():11,mo=Array.from({length:12},(_,i)=>({i,n:0,w:0}));L.forEach(m=>{const o=mo[new Date(m.t).getMonth()];o.n++;if(m.win)o.w++});
+  const past=mo.slice(0,curM+1),active=past.slice().sort((a,b)=>b.n-a.n)[0],quiet=past.filter(m=>m.n).sort((a,b)=>a.n-b.n)[0],zero=past.filter(m=>!m.n).map(m=>MN[m.i]);
+  const bestWr=past.filter(m=>m.n>=5).sort((a,b)=>b.w/b.n-a.w/a.n)[0];
+  const days=[...new Set(L.map(m=>ymd(new Date(m.t))))].sort();let gap={n:0};
+  for(let i=1;i<days.length;i++){const a=new Date(days[i-1]),b=new Date(days[i]),g=Math.round((b-a)/864e5)-1;if(g>gap.n)gap={n:g,from:a.getTime()+864e5,to:b.getTime()-864e5}}
+  const elapsed=Math.round((Math.min(now,new Date(YR,11,31))-new Date(YR,0,1))/864e5)+1;
+  const mp=new Map();L.forEach(m=>{const k=(m.map_name||'—').replace(/^de_/,'');if(!mp.has(k))mp.set(k,{m:k,n:0,w:0});const o=mp.get(k);o.n++;if(m.win)o.w++});
+  const maps=[...mp.values()].sort((a,b)=>b.n-a.n),bestMap=maps.filter(m=>m.n>=3).sort((a,b)=>b.w/b.n-a.w/a.n)[0];
+  const top=ms.slice().sort((a,b)=>b.me.total_kills-a.me.total_kills)[0];
+  const modes={p:prem.length,w:L.filter(isWing).length,c:L.filter(isComp).length};
+  return{kind:'valve',pal:PALV,total:6,p:{nickname:pr.name||sid},n,w,wr:n?w/n*100:0,K,D,kd:D?K/D:K,adr:ms.length?S(x=>x.dpr)/ms.length:0,hs:K?HS/K*100:0,days:days.length,elapsed,
+    Sr,prem,curPrem:(pr.ranks||{}).premier,mo,active,quiet,zero,bestWr,gap,maps,bestMap,top,modes,st:pr.stats||{},rt:pr.rating||{},first:L[0]};
+}
+function slidesValve(D){
+  const out=[],mk=fn=>{const cv=document.createElement('canvas');cv.width=CW;cv.height=CH;fn(cv.getContext('2d'));out.push(cv)};
+  mk(c=>{const s=frame(c,0,`Твой ${YR} в CS2`,D);
+    T(c,'сыграно матчей',72,560,40,{c:s,w:400});big(c,D.n,72,830,300,{max:CW-144});
+    [['побед',D.w],['винрейт',Math.round(D.wr)+'%'],['убийств',D.K.toLocaleString('ru-RU')],['игровых дней',D.days]].forEach(([l,v],i)=>{const x=72+(i%2)*470,y=1060+Math.floor(i/2)*230;big(c,v,x,y,110,{max:440});T(c,l,x,y+50,34,{c:s,w:400})});
+    T(c,`Premier ${D.modes.p} · напарники ${D.modes.w} · соревновательный ${D.modes.c}`,72,1600,38,{c:s,max:CW-144});
+    if(D.first)T(c,`Данные с ${dd(D.first.t)} — столько отдаёт Leetify`,72,1660,30,{c:s,w:400,max:CW-144});});
+  mk(c=>{const s=frame(c,1,'Твой Premier',D);
+    if(!D.Sr){T(c,'В этом году нет матчей Premier с рейтингом',72,700,46,{max:CW-144});return}
+    T(c,'пик рейтинга',72,480,40,{c:s,w:400});big(c,Math.round(D.Sr.peak.v).toLocaleString('ru-RU'),72,690,200,{c:PC(D.Sr.peak.v),max:CW-144});T(c,dd(D.Sr.peak.t),72,760,42,{c:s});
+    const P=D.prem.map(m=>m.rank),mx=Math.max(...P),mn=Math.min(...P),x0=72,y0=860,wd=CW-144,ht=330;
+    c.strokeStyle='#ffffff';c.lineWidth=6;c.beginPath();P.forEach((v,i)=>{const x=x0+(P.length===1?wd/2:i*wd/(P.length-1)),y=y0+ht-(v-mn)/((mx-mn)||1)*ht;i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke();
+    const sg=v=>(v>0?'+':'')+Math.round(v).toLocaleString('ru-RU');
+    [[`${Math.round(D.Sr.first.v).toLocaleString('ru-RU')} → ${Math.round(D.Sr.last.v).toLocaleString('ru-RU')}`,'начало года → сейчас'],[D.Sr.rise.v?sg(D.Sr.rise.v):'—','самый большой подъём'],
+     [D.Sr.bestDay?sg(D.Sr.bestDay[1]):'—',D.Sr.bestDay?'лучший день · '+dlab(D.Sr.bestDay[0]):'лучший день'],[D.Sr.drop.v?sg(-D.Sr.drop.v):'—','самое большое падение']].forEach(([v,l],i)=>{const x=72+(i%2)*470,y=1330+Math.floor(i/2)*220;big(c,v,x,y,70,{max:440});T(c,l,x,y+48,30,{c:s,w:400,max:440})});});
+  mk(c=>{const s=frame(c,2,'Твои карты',D);
+    T(c,'Где ты играл больше всего',72,420,40,{c:s,w:400});const top=D.maps.slice(0,5),mx=Math.max(...top.map(m=>m.n),1);
+    top.forEach((m,i)=>{const y=540+i*150;T(c,m.m,72,y,54,{max:420});T(c,`${m.n} м. · ${Math.round(m.w/m.n*100)}%`,CW-72,y,38,{a:'right',c:s,w:400});c.fillStyle='#ffffff30';c.fillRect(72,y+24,CW-144,22);c.fillStyle='#fff';c.fillRect(72,y+24,(CW-144)*m.n/mx,22)});
+    if(D.bestMap){c.fillStyle='#00000030';c.fillRect(72,1330,CW-144,330);T(c,'Лучший винрейт',110,1410,36,{c:s,w:400});big(c,D.bestMap.m,110,1530,110,{max:600});big(c,Math.round(D.bestMap.w/D.bestMap.n*100)+'%',CW-110,1530,110,{a:'right'});T(c,`${D.bestMap.n} матчей`,110,1610,36,{c:s,w:400})}});
+  mk(c=>{const s=frame(c,3,'Когда ты играл',D);
+    T(c,'Матчи по месяцам',72,420,40,{c:s,w:400});bars(c,72,480,CW-144,420,D.mo.map(m=>m.n),['Я','Ф','М','А','М','И','И','А','С','О','Н','Д'],s,D.active?D.active.i:-1);
+    [[D.active?MN[D.active.i]:'—','самый активный месяц',D.active?D.active.n+' матчей':''],[D.quiet?MN[D.quiet.i]:'—','меньше всего играл',D.quiet?D.quiet.n+' матчей':''],
+     [D.gap.n?D.gap.n+' дн.':'—','самый долгий перерыв',D.gap.n?dd(D.gap.from)+' — '+dd(D.gap.to):''],[D.bestWr?MN[D.bestWr.i]:'—','лучший месяц',D.bestWr?'винрейт '+Math.round(D.bestWr.w/D.bestWr.n*100)+'%':'']]
+     .forEach(([v,l,sub],i)=>{const x=72+(i%2)*470,y=1150+Math.floor(i/2)*270;big(c,v,x,y,80,{max:440});T(c,l,x,y+50,32,{c:s,w:400});T(c,sub,x,y+92,28,{c:s,w:400,max:440})});
+    if(D.zero.length)T(c,'Не играл: '+D.zero.join(', '),72,1720,32,{c:s,w:400,max:CW-144});});
+  mk(c=>{const s=frame(c,4,'Твоя стрельба',D);
+    [['K/D',D.kd.toFixed(2)],['ADR',D.adr.toFixed(1)],['HS% убийств',Math.round(D.hs)+'%'],['убийств',D.K.toLocaleString('ru-RU')]].forEach(([l,v],i)=>{const x=72+(i%2)*470,y=600+Math.floor(i/2)*250;big(c,v,x,y,120,{max:440});T(c,l,x,y+50,34,{c:s,w:400})});
+    const st=D.st,rows=[['Время реакции',st.reaction_time_ms,x=>Math.round(x)+' мс'],['Точность в голову',st.accuracy_head,x=>x.toFixed(1)+'%'],['Префаер',st.preaim,x=>x.toFixed(1)+'°'],['Точность спрея',st.spray_accuracy,x=>x.toFixed(1)+'%']].filter(r=>r[1]!=null);
+    rows.forEach(([l,v,f],i)=>{const y=1180+i*100;T(c,l,72,y,38,{c:s,w:400});T(c,f(v),CW-72,y,44,{a:'right'})});
+    if(D.top)T(c,`Лучший матч: ${D.top.me.total_kills} убийств на ${(D.top.map_name||'').replace(/^de_/,'')}, ${dd(D.top.t)}`,72,1650,36,{max:CW-144});});
+  mk(c=>{const s=frame(c,5,`${D.p.nickname}: ${YR}`,D);
+    [['матчей',D.n],['винрейт',Math.round(D.wr)+'%'],['K/D',D.kd.toFixed(2)],['ADR',D.adr.toFixed(1)],['пик Premier',D.Sr?Math.round(D.Sr.peak.v).toLocaleString('ru-RU'):'—'],['карта года',D.maps[0]?D.maps[0].m:'—'],
+     ['лучший месяц',D.bestWr?MN[D.bestWr.i]:'—'],['Premier сейчас',D.curPrem?D.curPrem.toLocaleString('ru-RU'):'—']].forEach(([l,v],i)=>{const x=72+(i%2)*470,y=560+Math.floor(i/2)*260;c.fillStyle='#ffffff12';c.fillRect(x,y-130,440,220);big(c,v,x+30,y,74,{max:380});T(c,l,x+30,y+50,32,{c:s,w:400})});
+    T(c,'Сделано в «Анализаторе» · CS2 stats',72,1680,34,{c:s,w:400});});
+  return out;
+}
+$('#vwrapgo').onclick=async()=>{
+  if(!PREM){$('#err').textContent='Сначала сделай анализ игрока в разделе CS2 · Valve.';return}
+  if(!hasPremium('valve')){$('#err').textContent='Итоги года — платная покупка данных. Оплата скоро. Вопросы — '+SUPPORT_EMAIL;return}
+  const D=calcValve();if(!D.n){$('#err').textContent=`За ${YR} год на Leetify нет матчей Valve у этого игрока.`;return}
+  try{await document.fonts.load('700 80px Play')}catch(e){}
+  WS=slidesValve(D).map(cv=>cv.toDataURL('image/png'));$('#wv').style.display='flex';document.body.style.overflow='hidden';wvShow(0);
+};
+}
+</script>
+<style>
+/* телефон — в конце, чтобы перебить стили выше */
+@media(max-width:600px){
+  .wrap{padding:16px 14px}
+  .top .wrap{padding-block:10px}
+  .hero h1{font-size:26px}
+  .hero+p{font-size:14px}
+  h2{font-size:21px}
+  .card{padding:14px}
+  #f .row>button,#keybox .row>button,#lkeybox .row>button{flex:1 1 100%}
+  .modes{grid-template-columns:1fr 1fr;gap:8px}
+  .modes button{padding:10px 12px}.modes button b{font-size:19px}.modes button span.small{display:none}
+  .subs,.pre,#mtabs,.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.subs::-webkit-scrollbar,.pre::-webkit-scrollbar{display:none}
+  .subs button,.pre button,.tabs button{flex:none}
+  #filters{padding:12px}#filters .row label{flex:1 1 40%}
+  th,td{white-space:normal;padding:8px 6px}td.n,th.n{white-space:nowrap}
+  td>b{white-space:nowrap}
+  #role td,#role td.n{white-space:normal}#role table{table-layout:fixed}
+  .fig{height:240px}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .tile .big{font-size:26px}
+  .fcover,.fcover::after{height:110px}.fbody{margin-top:-46px;padding:0 14px 14px;gap:12px}.fava{width:84px;height:84px}
+  .ring{width:64px;height:64px}.ring b{width:52px;height:52px;font-size:22px}
+  .wrapc{padding:18px}#wrapgo{width:100%}
+  .fr{grid-template-columns:1fr}
+  .avs figure{width:76px}.avs img{width:76px;height:76px}
+  .foot{flex-direction:column;align-items:flex-start}
+  #wv{padding:8px;gap:8px;background:#050505}
+  #wv .st{height:auto;width:100%;max-height:calc(100vh - 130px);max-width:calc((100vh - 130px)*9/16)}
+  #wv .bt{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;gap:6px}
+  #wv .bt button{padding:6px 4px;font-size:12px;min-height:46px;text-transform:none;letter-spacing:0;white-space:normal;line-height:1.15}
+  #wv .x{top:6px;right:6px;width:40px;height:40px;z-index:2}
+}
+</style>
+</body>

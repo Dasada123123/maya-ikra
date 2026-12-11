@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Анализатор — сервис</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+/* VOICE: страница одного сервиса, деловая и яркая; IDEA: отчёт-досье по сервису; PICTURE: шапка в фирменном цвете с логотипом
+   COLOUR: тёплый белый, фирменный цвет сервиса как акцент; TYPE: Unbounded + Manrope; LAYOUT: шапка, подключение, плитки, графики, итоги года */
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ed,#101114);--card:light-dark(#ffffff,#1a1c21);--ink:light-dark(#121417,#f1f1f3);--mut:light-dark(#5e6370,#9a9fab);
+  --line:light-dark(#e2dfd7,#2a2d34);--soft:light-dark(#eceae3,#16181c);--b:#2f5bff;--good:#15803d;--bad:#dc2626}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;background:radial-gradient(800px 460px at 92% 0,color-mix(in srgb,var(--b) 22%,transparent),transparent 65%),radial-gradient(700px 500px at 0 40%,color-mix(in srgb,var(--b) 10%,transparent),transparent 65%),var(--bg);background-attachment:fixed}
+h1,h2,h3{font-family:Unbounded,Manrope,sans-serif;font-weight:700;line-height:1.1;margin:0;text-wrap:balance}
+h2{font-size:clamp(20px,2.4vw,26px);margin-bottom:14px}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+button,input,select{font:inherit}
+input,select{height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;font-size:16px}
+:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;border:0;background:var(--b);color:#fff;font-weight:800;cursor:pointer;text-decoration:none;font-size:15px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled,.btn[aria-disabled=true]{opacity:.45;pointer-events:none}
+.card{background:linear-gradient(180deg,color-mix(in srgb,var(--b) 6%,var(--card)),var(--card) 120px);border:1px solid var(--line);border-top:4px solid var(--b);border-radius:18px;padding:clamp(16px,2.4vw,24px)}
+.mut{color:var(--mut)}.small{font-size:13px}
+.mono{position:relative;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font:700 16px Unbounded,sans-serif;color:#fff;background:var(--c);flex:none}
+.mono.lg{width:84px;height:84px;border-radius:20px;font-size:26px}
+.mono img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:14%;background:#fff;border-radius:inherit;opacity:0}
+.mono.hasimg img{opacity:1}
+.bdg{position:absolute;right:-6px;bottom:-6px;width:24px;height:24px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-size:14px;box-shadow:0 0 0 2px var(--card);z-index:2}
+.mono.lg .bdg{width:32px;height:32px;font-size:18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="logo" viewBox="0 0 64 64">
+    <polygon fill="#16206b" points="12,6 64,6 64,56 56,64 4,64 4,16"/><polygon fill="#2f5bff" points="10,2 60,2 60,52 52,60 2,60 2,12"/>
+    <polygon fill="#7f9bff" points="10,2 60,2 56,6 12,6 6,13 6,56 2,60 2,12"/><polygon fill="#fff" points="31,12 51,54 42,54 31,31 20,54 11,54"/><polygon fill="#2f5bff" points="31,38 35,47 27,47"/>
+  </symbol></defs></svg>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:14px;height:60px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none}.logo svg{width:32px;height:32px}.logo b{font:700 17px Unbounded,sans-serif}
+.back{margin-left:auto;font-weight:700;font-size:14px;text-decoration:none;color:var(--mut)}
+.hero{padding:clamp(22px,4vw,44px) 0 10px}
+.hb{border-radius:24px;padding:clamp(18px,3vw,30px);color:#fff;background:linear-gradient(120deg,var(--b),color-mix(in srgb,var(--b) 55%,#000));display:flex;flex-wrap:wrap;gap:18px;align-items:center;position:relative;overflow:hidden}
+.hb::after{content:"";position:absolute;right:-60px;top:-80px;width:280px;height:280px;border-radius:50%;background:#ffffff1c}
+.hb h1{font-size:clamp(26px,4vw,42px)}
+.hb .mono{box-shadow:0 0 0 4px #ffffff40}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pill{font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:#ffffff2e;color:#fff;display:inline-flex;gap:4px;align-items:center}
+.hb p{margin:8px 0 0;opacity:.92;max-width:640px}
+</style>
+<header class="top"><div class="wrap"><a class="logo" href="index.html"><svg><use href="#logo"/></svg><b>Анализатор</b></a><a class="back" href="index.html">← Все сервисы</a></div></header>
+<section class="hero"><div class="wrap"><div class="hb" id="hb"></div></div></section>
+
+<main class="wrap" style="display:grid;gap:18px;padding-bottom:30px">
+  <style>
+  .drop{border:2px dashed color-mix(in srgb,var(--b) 50%,var(--line));border-radius:16px;padding:22px;text-align:center;background:color-mix(in srgb,var(--b) 5%,var(--card));cursor:pointer}
+  .drop.on{background:color-mix(in srgb,var(--b) 14%,var(--card))}
+  .drop i{font-size:34px;color:var(--b)}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+  .row label{display:grid;gap:4px;font-size:13px;color:var(--mut);flex:1 1 160px}
+  .err{color:var(--bad);font-size:14px;min-height:1.2em;margin-top:8px}
+  .ol{margin:10px 0 0;padding-left:20px}.ol li{margin:4px 0}
+  .sug{display:grid;gap:6px;margin-top:10px}
+  .pl{display:flex;gap:10px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;text-align:left;color:var(--ink)}
+  .pl img{width:36px;height:36px;border-radius:8px}
+  .cons{display:flex;gap:10px;align-items:flex-start;background:var(--soft);border-radius:12px;padding:12px;font-size:14px;margin:14px 0}
+  .cons input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--b)}
+  </style>
+  <section class="card" id="connect"></section>
+
+  <style>
+  #res{display:none;gap:18px}
+  .per{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .per button{height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:14px;cursor:pointer}
+  .per button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .per input{height:38px;font-size:14px;width:150px}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
+  .tile{background:linear-gradient(160deg,color-mix(in srgb,var(--tc,var(--b)) 14%,var(--card)),var(--card) 70%);border:1px solid color-mix(in srgb,var(--tc,var(--b)) 28%,var(--line));border-radius:16px;padding:14px 16px;position:relative;overflow:hidden}
+  .tile::after{content:"";position:absolute;right:-18px;top:-18px;width:56px;height:56px;border-radius:50%;background:color-mix(in srgb,var(--tc,var(--b)) 18%,transparent)}
+  .tiles .tile:nth-child(6n+2){--tc:#ff2d55}.tiles .tile:nth-child(6n+3){--tc:#f59e0b}.tiles .tile:nth-child(6n+4){--tc:#10b981}.tiles .tile:nth-child(6n+5){--tc:#8a3ffc}.tiles .tile:nth-child(6n){--tc:#0ea5e9}
+  .tile b{display:block;font:700 clamp(18px,2vw,26px)/1.15 Unbounded,sans-serif;overflow-wrap:anywhere}
+  .tile span{font-size:13px;color:var(--mut)}
+  .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px}
+  .mchart{display:flex;align-items:flex-end;gap:6px;height:200px;padding-top:10px}
+  .mchart div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+  .mchart i{display:block;width:100%;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,color-mix(in srgb,var(--b) 70%,#ff2d55),var(--b));min-height:3px}
+  .mchart i.z{background:var(--line)}
+  .mchart span{font-size:11px;color:var(--mut)}
+  .bars{display:grid;gap:8px}
+  .br{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:14px}
+  .br .t{height:8px;border-radius:4px;background:var(--soft);grid-column:1/-1;overflow:hidden}.br .t i{display:block;height:100%;background:linear-gradient(90deg,var(--b),color-mix(in srgb,var(--b) 55%,#ffb000));border-radius:4px}
+  .br b{white-space:nowrap}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left}
+  th{color:var(--mut);font-weight:600;font-size:13px}
+  td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .scroll{overflow-x:auto}
+  .w{color:var(--good);font-weight:700}.l{color:var(--bad);font-weight:700}
+  .year{border-radius:22px;padding:clamp(18px,3vw,28px);color:#fff;background:linear-gradient(130deg,color-mix(in srgb,var(--b) 85%,#ff2d55),color-mix(in srgb,var(--b) 50%,#000))}
+  .year{position:relative;overflow:hidden}.year::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 10% 15%,#ffffff26 0 3px,transparent 4px) 0 0/46px 46px,radial-gradient(circle at 60% 70%,#ffd16633 0 4px,transparent 5px) 0 0/70px 70px;pointer-events:none}
+  .year>*{position:relative}
+  .year h2{color:#fff}
+  .yg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+  .yc{background:#ffffff1f;border:1px solid #ffffff33;border-radius:16px;padding:14px 16px}
+  .yc i{font-size:22px;opacity:.9}.yc small{display:block;font-size:13px;opacity:.85;margin-top:6px}
+  .yc b{display:block;font:700 clamp(18px,2.2vw,24px) Unbounded,sans-serif;margin-top:2px;overflow-wrap:anywhere}
+  .yc span{font-size:13px;opacity:.85}
+  .badge-p{display:inline-block;font-size:12px;font-weight:800;padding:3px 8px;border-radius:6px;background:#00000033;margin-left:8px;vertical-align:middle;font-family:Manrope}
+  .svcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px}
+  .svi{display:flex;gap:10px;align-items:center;padding:10px;border-radius:14px;border:1px solid color-mix(in srgb,var(--c) 35%,var(--line));border-left:5px solid var(--c);background:color-mix(in srgb,var(--c) 7%,var(--card));text-decoration:none}
+  .svi>span:last-child{display:grid}
+  .oa{border:1px solid var(--line);border-radius:16px;padding:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--b) 10%,var(--card)),var(--card) 60%)}
+  .oah{display:flex;align-items:center;gap:14px}
+  .sc{list-style:none;margin:0;padding:0;display:grid;gap:6px}.sc li{display:flex;gap:8px;align-items:center}.sc i{color:var(--good);font-size:18px}
+  .tabs2{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;background:var(--soft);padding:5px;border-radius:14px;width:fit-content;max-width:100%}
+  .tabs2 button{height:40px;padding:0 14px;border-radius:10px;border:0;background:transparent;color:var(--mut);font-weight:800;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+  .tabs2 button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 8px #0001}
+  @media(max-width:600px){th,td{padding:7px 5px}.per input{width:calc(50% - 4px)}.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{padding:12px}.tile b{font-size:17px}.mchart{height:150px;gap:3px}}
+  </style>
+  <section id="res"></section>
+</main>
+
+<style>
+.foot{padding:30px 0 44px;border-top:1px solid var(--line)}
+.foot .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center}
+.mail{display:inline-flex;align-items:center;gap:8px;font-weight:800;color:var(--b);text-decoration:none}
+</style>
+<style>
+#wv{position:fixed;inset:0;z-index:50;background:#050505f2;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px}
+#wv .st{position:relative;height:min(80vh,calc((100vw - 24px)*16/9));aspect-ratio:9/16;max-width:calc(100vw - 24px)}
+#wv img{width:100%;height:100%;display:block;border-radius:8px;box-shadow:0 20px 60px #000}
+#wv .pr{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:4px}#wv .pr i{flex:1;height:3px;background:#ffffff55;border-radius:2px}#wv .pr i.on{background:#fff}
+#wv .zl,#wv .zr{position:absolute;top:0;bottom:0;width:40%;cursor:pointer}#wv .zl{left:0}#wv .zr{right:0}
+#wv .bt{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#wv .bt .btn.ghost{color:#fff;border-color:#ffffff40}
+#wv .x{position:absolute;top:12px;right:14px;width:44px;height:44px;border-radius:12px;border:0;background:#222;color:#fff;font-size:22px;cursor:pointer;z-index:2}
+#wv .msg{color:#bbb;margin:0;font-size:13px;min-height:1em}
+.sbtn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 20px;border-radius:14px;border:0;background:#fff;color:color-mix(in srgb,var(--b) 80%,#000);font-weight:800;font-size:16px;cursor:pointer;margin-top:14px}
+@media(max-width:600px){#wv .st{height:auto;width:100%;max-height:calc(100vh - 130px);max-width:calc((100vh - 130px)*9/16)}#wv .bt{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;gap:6px}#wv .bt .btn{padding:4px;font-size:12px;min-height:46px}.sbtn{width:100%;justify-content:center}}
+</style>
+<div id="wv" role="dialog" aria-modal="true" aria-label="Итоги года в картинках">
+  <button type="button" class="x" id="wvx" aria-label="Закрыть">×</button>
+  <div class="st"><img id="wvimg" alt="Итоги года"><div class="pr" id="wvpr"></div><div class="zl" id="wvl"></div><div class="zr" id="wvr"></div></div>
+  <div class="bt"><button type="button" class="btn ghost" id="wvp">← Назад</button><button type="button" class="btn" id="wvd">Скачать</button><button type="button" class="btn ghost" id="wva">Скачать все</button><button type="button" class="btn ghost" id="wvs">Поделиться</button><button type="button" class="btn ghost" id="wvn">Дальше →</button></div>
+  <p class="msg" id="wvmsg"></p>
+</div>
+<footer class="foot"><div class="wrap"><a class="logo" href="index.html"><svg><use href="#logo"/></svg><b>Анализатор</b></a>
+  <span class="small mut">Поддержка: <a class="mail" href="mailto:analysesofyear@gmail.com"><i class="ti ti-mail" aria-hidden="true"></i>analysesofyear@gmail.com</a></span>
+  <p class="small mut" style="flex-basis:100%;margin:0">Сайт не связан с сервисами из каталога. Файлы разбираются прямо в браузере и никуда не отправляются.</p></div></footer>
+
+<script>
+// Общий каталог сервисов «Анализатора». Подключается на главной (index.html) и на странице сервиса (service.html).
+// Формат сервиса: [название, буквы, что покажет, способ подключения, домен (для логотипа)]
+window.AN=(function(){
+const MAIL='analysesofyear@gmail.com';
+const M={
+  open:{n:'Открытые данные',i:'ti-world',d:'Достаточно ника, ссылки или ID — сервис сам отдаёт публичную статистику.',s:['Вставляешь ник или ссылку на профиль','Анализатор берёт открытые данные сервиса','Получаешь статистику, графики и итоги года']},
+  oauth:{n:'Вход через аккаунт',i:'ti-key',d:'Ты входишь на сайте самого сервиса и нажимаешь «Разрешить». Доступ только на чтение, его можно отозвать.',s:['Нажимаешь «Подключить»','Входишь на сайте сервиса и разрешаешь доступ на чтение','Анализатор строит статистику, доступ можно отключить в любой момент']},
+  export:{n:'Загрузка файла',i:'ti-file-upload',d:'Скачиваешь свои данные или выписку в самом сервисе и загружаешь файл. Файл разбирается прямо в браузере и никуда не отправляется.',s:['Скачиваешь выгрузку или выписку в приложении сервиса','Загружаешь файл в анализатор','Файл обрабатывается на твоём устройстве']},
+  key:{n:'Ключ доступа',i:'ti-lock-access',d:'Создаёшь в личном кабинете ключ только для чтения и вставляешь его в анализатор.',s:['Создаёшь ключ «только чтение» в кабинете сервиса','Вставляешь ключ в анализатор','Ключ хранится только в твоём браузере']},
+  research:{n:'Ищем способ',i:'ti-flask',d:'У сервиса пока нет открытого доступа к данным. Ищем безопасный способ подключения.',s:['Нажми «Хочу этот сервис» — так мы поймём, что он нужен','Сообщим, когда появится способ подключения']}
+};
+// что войдёт в итоги года — по категориям
+const YEAR={
+  games:['Лучший тиммейт','Лучший ранг и звание','Лучшие матчи','Любимый герой, оружие или техника','Самый активный месяц','Самая длинная серия побед'],
+  market:['Траты за год, за период и за всё время','Самая дорогая покупка','Любимая категория','Сколько вернул'],
+  banks:['Траты за год, за период и за всё время','Самая затратная категория','Любимое место покупок','Самый дорогой месяц','Самая крупная покупка','Кэшбэк за год'],
+  tg:['Сколько сообщений за год','Самый активный собеседник','Во сколько чаще пишешь','Любимые слова','Самый болтливый месяц'],
+  vk:['Самые активные друзья и собеседники','Лучшие посты','Рост сообщества','Активные часы'],
+  social:['Самый активный собеседник или подписчик','Лучший пост или видео','Рост аудитории','Активные часы'],
+  media:['Топ треков, артистов или фильмов','Сколько часов слушал или смотрел','Любимый жанр','Самый «музыкальный» месяц'],
+  food:['Сколько заказов и трат','Любимое место и блюдо','Самый дорогой заказ','Самый «голодный» месяц'],
+  travel:['Сколько поездок и километров','Новые города','Самая дальняя поездка'],
+  sport:['Километры и шаги за год','Лучшая тренировка','Самый активный месяц'],
+  work:['Отклики и приглашения','Лучший месяц','Активность по дням'],
+  invest:['Доходность за год','Лучшая и худшая сделка','Самая частая бумага'],
+  phone:['Экранное время за год','Самое частое приложение','Сколько данных хранится']
+};
+const C=[
+ {id:'games',n:'Игры',i:'ti-device-gamepad-2',c:'#ff5a1f',d:'Матчи, рейтинг, пики, тиммейты',s:[
+  ['FACEIT','FC','ELO, уровень, тиммейты, итоги года','open','faceit.com'],
+  ['CS2 · Valve','CS','Premier, напарники, ранги по картам','open','counter-strike.net'],
+  ['Dota 2','D2','Звание, герои, тиммейты, лучшие матчи','open','dota2.com'],['Steam','ST','Часы в играх, библиотека, друзья','key','steampowered.com'],
+  ['PUBG Mobile','PM','Матчи, ранг, топ-1','research','pubgmobile.com'],['PUBG','PG','Матчи, урон, топ-1','key','pubg.com'],
+  ['Standoff 2','S2','Ранг, матчи, оружие','research','standoff2.com'],['Мир танков','МТ','Бои, процент побед, техника','key','tanki.su'],
+  ['Мир кораблей','МК','Бои, корабли, урон','key','korabli.su'],['Brawl Stars','BS','Трофеи, бойцы, режимы','key','brawlstars.com'],
+  ['Clash Royale','CR','Кубки, колоды, бои','key','clashroyale.com'],['Clash of Clans','CC','Ратуша, войны кланов','key','clashofclans.com'],
+  ['Roblox','RB','Игры, друзья, время','open','roblox.com'],['Genshin Impact','GI','Персонажи, прогресс','research','hoyoverse.com'],
+  ['Mobile Legends','ML','Ранг, герои, винрейт','research','mobilelegends.com'],['Warface','WF','Матчи, классы, оружие','research','warface.com']]},
+ {id:'market',n:'Маркетплейсы',i:'ti-shopping-bag',c:'#8a3ffc',d:'Покупки, траты, возвраты, продажи',s:[
+  ['Wildberries','WB','Траты по месяцам, выкупы и возвраты; для продавцов — продажи','export','wildberries.ru'],['Ozon','OZ','Заказы, траты, категории; для продавцов — кабинет','export','ozon.ru'],
+  ['Яндекс Маркет','ЯМ','История заказов и трат','export','market.yandex.ru'],['Авито','АВ','Объявления, просмотры, сделки','oauth','avito.ru'],
+  ['AliExpress','AE','Заказы, доставка, траты','export','aliexpress.ru'],['Мегамаркет','ММ','Заказы и бонусы','export','megamarket.ru'],
+  ['Lamoda','LA','Покупки одежды и возвраты','export','lamoda.ru'],['Золотое Яблоко','ЗЯ','Покупки и бонусы','export','goldapple.ru'],
+  ['Joom','JM','Заказы и траты','export','joom.ru'],['eBay','EB','Покупки и продажи','oauth','ebay.com']]},
+ {id:'banks',n:'Банки',i:'ti-building-bank',c:'#0f9d58',d:'Траты за год, период и всё время — по выписке',s:[
+  ['Сбер','СБ','Траты по категориям и месяцам','export','sberbank.ru'],['Т-Банк','ТБ','Расходы, кэшбэк, подписки','export','tbank.ru'],
+  ['Альфа-Банк','АБ','Траты и поступления','export','alfabank.ru'],['ВТБ','ВТ','Выписка по картам','export','vtb.ru'],
+  ['Газпромбанк','ГП','Расходы по категориям','export','gazprombank.ru'],['Озон Банк','ОБ','Траты и кэшбэк','export','finance.ozon.ru'],
+  ['Яндекс Пэй','ЯП','Покупки и кэшбэк','export','pay.yandex.ru'],['Совкомбанк','СК','Траты по карте «Халва»','export','sovcombank.ru'],
+  ['МТС Банк','МТ','Траты и кэшбэк','export','mtsbank.ru'],['Райффайзен','РФ','Выписка и категории','export','raiffeisen.ru'],['Россельхозбанк','РС','Выписка по картам','export','rshb.ru']]},
+ {id:'tg',n:'Telegram',i:'ti-brand-telegram',c:'#229ed9',d:'Каналы, личные чаты, группы, боты',s:[
+  ['Личные чаты Telegram','ЛЧ','Кто пишет больше, активные часы, любимые слова','export','telegram.org'],
+  ['Группы Telegram','ГР','Самые активные участники, пики активности','export','telegram.org'],
+  ['Весь Telegram-аккаунт','АК','Все чаты сразу: с кем общаешься больше всего','export','telegram.org'],
+  ['Публичный Telegram-канал','КН','Рост подписчиков, просмотры, ER','open','telegram.org'],
+  ['Мой Telegram-канал','МК','Статистика для админа канала','oauth','telegram.org'],
+  ['Боты Telegram','БТ','Пользователи и команды бота','key','telegram.org']]},
+ {id:'vk',n:'ВКонтакте',i:'ti-brand-vk',c:'#0077ff',d:'Страница, сообщества, беседы, видео',s:[
+  ['Моя страница ВК','СТ','Посты, лайки, друзья, активность','oauth','vk.com'],
+  ['Сообщество ВК','СО','Рост подписчиков, охваты, лучшие посты','oauth','vk.com'],
+  ['Беседы и сообщения ВК','БС','С кем переписываешься больше всего','export','vk.com'],
+  ['VK Видео','ВД','Просмотры и любимые каналы','research','vkvideo.ru'],
+  ['VK Клипы','КЛ','Просмотры клипов и время','research','vk.com'],
+  ['VK Музыка','VM','Что слушал и сколько','oauth','vk.com']]},
+ {id:'social',n:'Соцсети и мессенджеры',i:'ti-message-circle',c:'#e0245e',d:'Активность, охваты, переписки',s:[
+  ['WhatsApp','WA','Переписки: кто пишет больше, время, слова','export','whatsapp.com'],
+  ['YouTube','YT','Видео, просмотры, рост канала','open','youtube.com'],['TikTok','TT','Просмотры, лайки, время в приложении','export','tiktok.com'],
+  ['Instagram','IG','Публикации и активность','export','instagram.com'],['MAX','MX','Чаты и активность','research','max.ru'],
+  ['Одноклассники','ОК','Активность и группы','oauth','ok.ru'],['Twitch','TW','Стримы, зрители, часы','open','twitch.tv'],
+  ['Discord','DC','Серверы, сообщения, голос','export','discord.com'],['Дзен','ДЗ','Статьи и дочитывания','research','dzen.ru'],['Pinterest','PI','Пины и доски','export','pinterest.com']]},
+ {id:'media',n:'Музыка, кино и книги',i:'ti-headphones',c:'#ff2d55',d:'Прослушивания, просмотры, жанры',s:[
+  ['Яндекс Музыка','ЯМ','Топ треков и артистов за год','research','music.yandex.ru'],['Звук','ЗВ','Треки и артисты','research','zvuk.com'],
+  ['Spotify','SP','Топы, жанры, минуты','oauth','spotify.com'],['YouTube Music','YM','История прослушиваний','export','music.youtube.com'],
+  ['Apple Music','AM','Прослушивания','export','music.apple.com'],['Кинопоиск','КП','Оценки, жанры, часы фильмов','research','kinopoisk.ru'],
+  ['Okko','OK','Что смотрел и сколько','research','okko.tv'],['Иви','ИВ','История просмотров','research','ivi.ru'],['Wink','WK','Фильмы и ТВ','research','wink.ru'],
+  ['Литрес','ЛР','Прочитанные книги и часы','research','litres.ru'],['Яндекс Книги','ЯК','Чтение по дням','research','books.yandex.ru']]},
+ {id:'food',n:'Доставка и продукты',i:'ti-truck-delivery',c:'#f59e0b',d:'Заказы, поездки, траты',s:[
+  ['Яндекс Go','GO','Поездки, километры, траты','export','go.yandex'],['Яндекс Еда','ЕД','Любимые рестораны и траты','export','eda.yandex.ru'],
+  ['Яндекс Лавка','ЛВ','Заказы и частые товары','export','lavka.yandex.ru'],['Самокат','СМ','Заказы и частые товары','export','samokat.ru'],
+  ['Купер','КУ','Покупки по месяцам','export','kuper.ru'],['ВкусВилл','ВВ','Покупки и любимые товары','export','vkusvill.ru'],
+  ['Пятёрочка','5К','Чеки и бонусы','export','5ka.ru'],['Перекрёсток','ПК','Чеки и бонусы','export','perekrestok.ru'],
+  ['Магнит','МГ','Чеки и бонусы','export','magnit.ru'],['Додо Пицца','ДД','Заказы и любимые пиццы','research','dodopizza.ru']]},
+ {id:'travel',n:'Путешествия',i:'ti-plane',c:'#0284c7',d:'Поездки, города, километры',s:[
+  ['Aviasales','AS','Перелёты и направления','export','aviasales.ru'],['РЖД','РЖ','Поездки на поездах, километры','export','rzd.ru'],
+  ['Туту','TU','Билеты и маршруты','export','tutu.ru'],['Яндекс Путешествия','ЯП','Отели и поездки','export','travel.yandex.ru'],
+  ['Островок','ОС','Бронирования отелей','export','ostrovok.ru'],['Суточно.ру','СУ','Бронирования жилья','research','sutochno.ru']]},
+ {id:'sport',n:'Спорт и здоровье',i:'ti-run',c:'#10b981',d:'Шаги, тренировки, сон',s:[
+  ['Strava','SV','Пробежки, темп, километры','oauth','strava.com'],['Apple Здоровье','AH','Шаги, сон, пульс','export','apple.com'],
+  ['Garmin','GR','Тренировки и восстановление','export','garmin.com'],['Mi Fitness','MI','Шаги и сон','export','mi.com'],
+  ['Huawei Здоровье','HW','Активность и сон','export','huawei.com'],['Samsung Health','SH','Шаги, сон, тренировки','export','samsung.com'],
+  ['Zepp','ZP','Активность и сон','export','zepp.com'],['Polar','PL','Тренировки и пульс','oauth','polar.com'],['Health Connect','HC','Данные Android о здоровье','export','android.com']]},
+ {id:'work',n:'Работа и учёба',i:'ti-briefcase',c:'#6366f1',d:'Отклики, заказы, курсы, код',s:[
+  ['hh.ru','HH','Отклики, приглашения, просмотры резюме','oauth','hh.ru'],['GitHub','GH','Коммиты, языки, активность','open','github.com'],
+  ['Kwork','KW','Заказы и заработок','research','kwork.ru'],['FL.ru','FL','Проекты и отзывы','research','fl.ru'],
+  ['Хабр Карьера','ХК','Отклики и вакансии','research','career.habr.com'],['LinkedIn','LI','Связи и активность','export','linkedin.com'],
+  ['Stepik','SK','Курсы и прогресс','open','stepik.org'],['Яндекс Практикум','ЯП','Прогресс обучения','research','practicum.yandex.ru'],
+  ['Skillbox','SB','Курсы и прогресс','research','skillbox.ru'],['Duolingo','DL','Серия дней, опыт, языки','research','duolingo.com']]},
+ {id:'invest',n:'Инвестиции и крипта',i:'ti-chart-candle',c:'#0ea5a4',d:'Портфель, доходность, сделки',s:[
+  ['Т-Инвестиции','ТИ','Портфель и доходность','key','tbank.ru'],['Сбер Инвестиции','СИ','Отчёт брокера','export','sberbank.ru'],
+  ['Альфа-Инвестиции','АИ','Отчёт брокера','export','alfabank.ru'],['Финам','ФН','Сделки и портфель','key','finam.ru'],
+  ['БКС','БК','Отчёт брокера','export','bcs.ru'],['Московская биржа','МБ','Котировки и индексы','open','moex.com'],
+  ['Binance','BN','Сделки и баланс','key','binance.com'],['Bybit','BY','Сделки и PnL','key','bybit.com'],['OKX','OX','Сделки и баланс','key','okx.com']]},
+ {id:'phone',n:'Данные телефона и аккаунтов',i:'ti-device-mobile',c:'#64748b',d:'Экранное время, архивы данных',s:[
+  ['Google Takeout','GT','Архив данных Google','export','takeout.google.com'],['Яндекс ID','ЯИ','Данные аккаунта Яндекса','export','id.yandex.ru'],
+  ['Данные Apple ID','AI','Архив данных Apple','export','privacy.apple.com'],['Экранное время iPhone','iP','Время в приложениях','research','apple.com'],
+  ['Цифровое благополучие','DW','Время в приложениях Android','research','android.com'],['Почта','ПЧ','Подписки, рассылки, чеки','oauth','mail.ru'],
+  ['Госуслуги','ГУ','Уведомления и услуги','research','gosuslugi.ru'],['Mi аккаунт','MA','Данные устройств Xiaomi','research','mi.com']]}
+];
+// фирменные цвета (окантовка карточки; белый не используем). У разновидностей Telegram и ВК — разные оттенки.
+const BC={'FACEIT':'#ff5500','CS2 · Valve':'#f2a900','Dota 2':'#c23c2a','Steam':'#1a9fff','PUBG Mobile':'#f2a900','PUBG':'#f2a900','Standoff 2':'#ff7a00','Мир танков':'#f25322','Мир кораблей':'#00a3e0',
+'Brawl Stars':'#ffc400','Clash Royale':'#1e88e5','Clash of Clans':'#f7b500','Roblox':'#1f1f1f','Genshin Impact':'#4c7bd9','Mobile Legends':'#2f6fe0','Warface':'#f5a623',
+'Wildberries':'#cb11ab','Ozon':'#005bff','Яндекс Маркет':'#ffcc00','Авито':'#00aaff','AliExpress':'#ff4747','Мегамаркет':'#8654cc','Lamoda':'#1f1f1f','Золотое Яблоко':'#e6c200','Joom':'#f03f3f','eBay':'#0064d2',
+'Сбер':'#21a038','Т-Банк':'#ffdd2d','Альфа-Банк':'#ef3124','ВТБ':'#0a2896','Газпромбанк':'#004b93','Озон Банк':'#005bff','Яндекс Пэй':'#fc3f1d','Совкомбанк':'#e30613','МТС Банк':'#e30611','Райффайзен':'#fee600','Россельхозбанк':'#007a3d',
+'Личные чаты Telegram':'#2aabee','Группы Telegram':'#1b8a9e','Весь Telegram-аккаунт':'#0b5ea8','Публичный Telegram-канал':'#229ed9','Мой Telegram-канал':'#6a5cff','Боты Telegram':'#00b4a6',
+'Моя страница ВК':'#0077ff','Сообщество ВК':'#2a5885','Беседы и сообщения ВК':'#3d8bff','VK Видео':'#0f3fd9','VK Клипы':'#ff3985','VK Музыка':'#ff3347',
+'YouTube':'#ff0000','TikTok':'#fe2c55','Instagram':'#e1306c','WhatsApp':'#25d366','MAX':'#5b5bff','Одноклассники':'#ee8208','Twitch':'#9146ff','Discord':'#5865f2','Дзен':'#1f1f1f','Pinterest':'#e60023',
+'Яндекс Музыка':'#ffcc00','Звук':'#ff3e8a','Spotify':'#1db954','YouTube Music':'#ff0000','Apple Music':'#fa243c','Кинопоиск':'#ff6600','Okko':'#6b2fff','Иви':'#ea003d','Wink':'#ff4f12','Литрес':'#ff4c00','Яндекс Книги':'#fc3f1d',
+'Яндекс Go':'#fce000','Яндекс Еда':'#ffd600','Яндекс Лавка':'#00b8a9','Самокат':'#ff335f','Купер':'#00a453','ВкусВилл':'#2fbe4e','Пятёрочка':'#e30613','Перекрёсток':'#00843d','Магнит':'#e30613','Додо Пицца':'#ff6900',
+'Aviasales':'#0c73fe','РЖД':'#e21a1a','Туту':'#3ac25d','Яндекс Путешествия':'#fc3f1d','Островок':'#ff6600','Суточно.ру':'#2bb673',
+'Strava':'#fc4c02','Apple Здоровье':'#ff2d55','Garmin':'#007cc3','Mi Fitness':'#ff6900','Huawei Здоровье':'#cf0a2c','Samsung Health':'#1428a0','Zepp':'#ff6d00','Polar':'#d10027','Health Connect':'#4285f4',
+'hh.ru':'#d6001c','GitHub':'#24292f','Kwork':'#1bb26a','FL.ru':'#ff6a00','Хабр Карьера':'#4aa6d9','LinkedIn':'#0a66c2','Stepik':'#5aa946','Яндекс Практикум':'#1f1f1f','Skillbox':'#3a3aff','Duolingo':'#58cc02',
+'Т-Инвестиции':'#ffdd2d','Сбер Инвестиции':'#21a038','Альфа-Инвестиции':'#ef3124','Финам':'#0076c0','БКС':'#1b4b9a','Московская биржа':'#e4002b','Binance':'#f0b90b','Bybit':'#f7a600','OKX':'#1f1f1f',
+'Google Takeout':'#4285f4','Яндекс ID':'#fc3f1d','Данные Apple ID':'#555555','Экранное время iPhone':'#7b61ff','Цифровое благополучие':'#3ddc84','Почта':'#005ff9','Госуслуги':'#0d4cd3','Mi аккаунт':'#ff6900'};
+// значок в углу логотипа — чтобы разновидности одного сервиса отличались
+const BADGE={'Личные чаты Telegram':'ti-message','Группы Telegram':'ti-users-group','Весь Telegram-аккаунт':'ti-user-circle','Публичный Telegram-канал':'ti-speakerphone','Мой Telegram-канал':'ti-crown','Боты Telegram':'ti-robot',
+'Моя страница ВК':'ti-user','Сообщество ВК':'ti-users-group','Беседы и сообщения ВК':'ti-messages','VK Видео':'ti-player-play','VK Клипы':'ti-movie','VK Музыка':'ti-music'};
+// слова, по которым операции сервиса находятся в банковской выписке
+const KW={'Wildberries':'wildberries|вайлдберриз|вайлдбериз|wb\\.ru|^wb ','Ozon':'ozon(?!.?bank|.?банк)|озон(?! ?банк)','Яндекс Маркет':'yandex.?market|market.?yandex|яндекс.?маркет','Авито':'avito|авито',
+'AliExpress':'aliexpress|алиэкспресс','Мегамаркет':'megamarket|мегамаркет','Lamoda':'lamoda|ламода','Золотое Яблоко':'gold.?apple|золотое ?яблоко','Joom':'joom','eBay':'ebay',
+'Яндекс Go':'yandex.?(go|taxi)|яндекс.?(go|такси)|go\\.yandex','Яндекс Еда':'yandex.?eda|яндекс.?еда|eda\\.yandex','Яндекс Лавка':'lavka|лавка','Самокат':'samokat|самокат',
+'Купер':'kuper|купер|sbermarket|сбермаркет','ВкусВилл':'vkusvill|вкусвилл','Пятёрочка':'pyaterochka|пят[её]рочка|5ka','Перекрёсток':'perekrestok|перекр[её]сток','Магнит':'magnit|магнит','Додо Пицца':'dodo|додо',
+'Aviasales':'aviasales|авиасейлс','РЖД':'rzd|ржд|фпк|fpc|пригород','Туту':'tutu','Яндекс Путешествия':'yandex.?travel|яндекс.?путешеств','Островок':'ostrovok|островок','Суточно.ру':'sutochno|суточно'};
+// какие сервисы уже работают и каким движком
+const ENG={'FACEIT':'faceit','CS2 · Valve':'valve','Dota 2':'dota','Личные чаты Telegram':'tg','Группы Telegram':'tg','Весь Telegram-аккаунт':'tg','WhatsApp':'wa'};
+C.find(c=>c.id==='banks').s.forEach(s=>ENG[s[0]]='bank');
+Object.keys(KW).forEach(n=>ENG[n]='orders');
+const TR={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'c',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};
+const slug=n=>n.toLowerCase().split('').map(ch=>TR[ch]??ch).join('').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const ALL=[];C.forEach(c=>c.s.forEach(s=>ALL.push({name:s[0],ab:s[1],desc:s[2],m:KW[s[0]]?'export':s[3],dom:s[4],cat:c,color:BC[s[0]]||c.c,badge:BADGE[s[0]]||'',eng:ENG[s[0]]||'',kw:KW[s[0]]||'',slug:slug(s[0])})));
+const url=x=>x.eng==='faceit'?'faceit.html':x.eng==='valve'?'faceit.html#valve':'service.html?s='+x.slug;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// логотип: Яндекс → Google → сайт сервиса → DuckDuckGo → буквы
+const ICO=[d=>`https://favicon.yandex.net/favicon/v2/${d}?size=32&stub=0`,d=>`https://www.google.com/s2/favicons?sz=64&domain=${d}`,d=>`https://${d}/favicon.ico`,d=>`https://icons.duckduckgo.com/ip3/${d}.ico`];
+function ico(x,big){return`<span class="mono${big?' lg':''}" style="--c:${x.color}">${esc(x.ab)}${x.dom?`<img src="${ICO[0](x.dom)}" data-d="${esc(x.dom)}" data-k="0" alt="" referrerpolicy="no-referrer">`:''}${x.badge?`<i class="ti ${x.badge} bdg" aria-hidden="true"></i>`:''}</span>`}
+function icoNext(img){const k=+img.dataset.k+1;if(k>=ICO.length){img.remove();return}img.dataset.k=k;img.src=ICO[k](img.dataset.d)}
+document.addEventListener('load',e=>{const t=e.target;if(t.tagName!=='IMG'||!t.dataset.d)return;if(t.naturalWidth<8)icoNext(t);else t.parentNode.classList.add('hasimg')},true);
+document.addEventListener('error',e=>{const t=e.target;if(t.tagName==='IMG'&&t.dataset.d)icoNext(t)},true);
+return{MAIL,M,YEAR,C,BC,KW,ALL,url,esc,ico,slug};
+})();
+
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const{MAIL,M,YEAR,ALL,url,esc,ico}=AN;
+const slug=new URLSearchParams(location.search).get('s')||'';
+const X=ALL.find(x=>x.slug===slug);
+const YR=new Date().getFullYear();
+const MN=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const MS=['Я','Ф','М','А','М','И','И','А','С','О','Н','Д'];
+const MNg=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const dd=t=>{const d=new Date(t);return d.getDate()+' '+MNg[d.getMonth()]+(d.getFullYear()!==YR?' '+d.getFullYear():'')};
+const nf=v=>Math.round(v).toLocaleString('ru-RU');
+const rub=v=>nf(v)+' ₽';
+const rz=n=>{n=Math.round(n);const a=n%100,b=n%10;return n+' '+(a>10&&a<20?'раз':b>=2&&b<=4?'раза':'раз')};
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+if(!X){document.title='Сервис не найден — Анализатор';$('#hb').innerHTML='<div><h1>Сервис не найден</h1><p>Вернись на главную и выбери сервис из каталога.</p></div>';$('#connect').innerHTML='<a class="btn" href="index.html">Все сервисы</a>';}
+else{
+if(X.eng==='faceit'||X.eng==='valve')location.replace(url(X));
+document.title=X.name+' — Анализатор';
+document.documentElement.style.setProperty('--b',X.color);
+const mm=M[X.m];
+$('#hb').innerHTML=`${ico(X,true)}<div style="position:relative;z-index:1;flex:1 1 260px"><h1>${esc(X.name)}</h1><p>${esc(X.desc)}</p>
+  <div class="pills"><span class="pill"><i class="ti ${X.cat.i}" aria-hidden="true"></i>${esc(X.cat.n)}</span><span class="pill"><i class="ti ${mm.i}" aria-hidden="true"></i>${mm.n}</span>${X.eng?'<span class="pill"><i class="ti ti-circle-check" aria-hidden="true"></i>Работает</span>':'<span class="pill">Скоро</span>'}<span class="pill"><i class="ti ti-sparkles" aria-hidden="true"></i>Итоги года</span></div></div>`;
+
+// ====== общие куски ======
+const tile=(v,l)=>`<div class="tile"><b title="${esc(v)}">${esc(v)}</b><span>${l}</span></div>`;
+const bars=(rows,fmt)=>{const mx=Math.max(...rows.map(r=>r[1]),1);return`<div class="bars">${rows.map(r=>`<div class="br"><span>${esc(r[0])}</span><b>${esc(fmt(r[1],r))}</b><div class="t"><i style="width:${r[1]/mx*100}%"></i></div></div>`).join('')||'<p class="mut">Нет данных.</p>'}</div>`};
+const mchart=(vals,labels,hi,sl)=>{const mx=Math.max(...vals,1);return`<div class="mchart">${vals.map((v,i)=>`<div title="${esc(labels[i])}: ${esc(v)}"><i class="${v?'':'z'}" style="height:${Math.max(v/mx*100,v?4:2)}%;${i===hi?'background:color-mix(in srgb,var(--b) 70%,#000)':''}"></i><span>${sl?sl[i]:(MS[i]??'')}</span></div>`).join('')}</div>`};
+const yearBlock=(items,note)=>`<section class="year"><h2>Итоги ${YR} года<span class="badge-p">PREMIUM · сейчас бесплатно</span></h2>
+  <div class="yg">${items.filter(Boolean).map(x=>`<div class="yc"><i class="ti ${x.i}" aria-hidden="true"></i><small>${esc(x.t)}</small><b>${esc(x.v)}</b>${x.s?`<span>${esc(x.s)}</span>`:''}</div>`).join('')}</div>
+  <p class="small" style="opacity:.85;margin:12px 0 0">${note||'Итоги считаются за '+YR+' год.'}</p>${STORY?'<button type="button" class="sbtn" id="storygo"><i class="ti ti-photo" aria-hidden="true"></i>Итоги года в картинках</button>':''}</section>`;
+let STORY=null;
+// период
+let PER={k:'year'};
+function perRange(){const now=new Date();if(PER.k==='year')return[new Date(YR,0,1).getTime(),now.getTime()+864e5];if(PER.k==='all')return[0,Infinity];
+  if(PER.k==='custom')return[PER.from,PER.to];const d=+PER.k;return[now.getTime()-d*864e5,now.getTime()+864e5]}
+const perHTML=()=>`<div class="per" id="per">${[['year','Этот год'],['30','30 дней'],['90','3 месяца'],['365','12 месяцев'],['all','Всё время']].map(([k,l])=>`<button type="button" data-k="${k}" class="${PER.k===k?'on':''}">${l}</button>`).join('')}
+  <input type="date" id="pf" aria-label="С даты"><input type="date" id="pt" aria-label="По дату"></div>`;
+function bindPer(cb){$('#per').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;PER={k:b.dataset.k};cb()});
+  const ch=()=>{const f=$('#pf').value,t=$('#pt').value;if(f&&t){PER={k:'custom',from:new Date(f+'T00:00:00').getTime(),to:new Date(t+'T23:59:59').getTime()};cb()}};
+  $('#pf').onchange=ch;$('#pt').onchange=ch;}
+function dropZone(id,accept,onFile){const z=$(id),inp=z.querySelector('input');z.onclick=e=>{if(e.target!==inp)inp.click()};
+  z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add('on')});z.addEventListener('dragleave',()=>z.classList.remove('on'));
+  z.addEventListener('drop',e=>{e.preventDefault();z.classList.remove('on');if(e.dataTransfer.files[0])onFile(e.dataTransfer.files[0])});
+  inp.onchange=()=>{if(inp.files[0])onFile(inp.files[0])};}
+const err=t=>{$('#err').textContent=t};
+
+
+// ====== КАРТИНКИ ИТОГОВ (истории 1080×1920) ======
+const CW=1080,CH=1920;
+const hex=c=>{c=c.replace('#','');if(c.length===3)c=c.split('').map(x=>x+x).join('');return[0,2,4].map(i=>parseInt(c.slice(i,i+2),16))};
+const mix=(a,b,t)=>{const A=hex(a),B=hex(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+const lum=c=>{const[r,g,b]=hex(c);return(0.299*r+0.587*g+0.114*b)/255};
+const ACC=['#ff2d55','#8a3ffc','#f59e0b','#0ea5e9','#10b981','#ff5a1f'];
+function FNT(s,w){return`${w||700} ${s}px Unbounded, Manrope, sans-serif`}
+function T(c,s,x,y,size,o={}){s=String(s??'');c.font=FNT(size,o.w);c.fillStyle=o.c||'#fff';c.textAlign=o.a||'left';c.textBaseline='alphabetic';
+  if(o.max){let z=size;while(z>16&&c.measureText(s).width>o.max){z-=2;c.font=FNT(z,o.w)}}c.fillText(s,x,y)}
+function plaque(c,x,y,s){const k=s/64,P=(pts,f)=>{c.beginPath();pts.forEach((v,i)=>i?c.lineTo(x+v[0]*k,y+v[1]*k):c.moveTo(x+v[0]*k,y+v[1]*k));c.closePath();c.fillStyle=f;c.fill()};
+  P([[12,6],[64,6],[64,56],[56,64],[4,64],[4,16]],'#00000055');P([[10,2],[60,2],[60,52],[52,60],[2,60],[2,12]],'#ffffff');P([[31,12],[51,54],[42,54],[31,31],[20,54],[11,54]],mix(X.color,'#000',.25));P([[31,38],[35,47],[27,47]],'#ffffff')}
+function bgFrame(c,i,n,title){
+  const base=lum(X.color)>0.72?mix(X.color,'#000',.35):X.color;const a=mix(base,ACC[i%ACC.length],.28),b=mix(base,'#05060a',.78);
+  const g=c.createLinearGradient(0,0,CW,CH);g.addColorStop(0,a);g.addColorStop(1,b);c.fillStyle=g;c.fillRect(0,0,CW,CH);
+  c.save();c.globalAlpha=.12;c.fillStyle='#fff';c.beginPath();c.arc(CW-120,260,360,0,7);c.fill();c.beginPath();c.arc(80,CH-200,300,0,7);c.fill();
+  c.globalAlpha=.07;for(let k=0;k<26;k++){c.beginPath();c.arc((k*397)%CW,(k*613)%CH,6+(k%4)*4,0,7);c.fill()}c.restore();
+  for(let k=0;k<n;k++){c.fillStyle=k<=i?'#fff':'#ffffff40';c.fillRect(72+k*((CW-144)/n)+4,46,(CW-144)/n-8,6)}
+  plaque(c,72,86,80);T(c,'ИТОГИ '+YR,172,124,30,{});T(c,X.name,172,162,26,{c:'#ffffffcc',w:500,max:560});
+  T(c,title,72,340,82,{max:CW-144});
+  T(c,X.name+' · итоги '+YR,72,CH-70,26,{c:'#ffffffaa',w:500,max:CW-144});
+}
+const box=(c,x,y,w,hh,a)=>{c.fillStyle=a||'#ffffff1c';c.beginPath();c.roundRect(x,y,w,hh,28);c.fill()};
+const SL={
+  cover(c,s){T(c,s.kicker,72,560,40,{c:'#ffffffcc',w:500,max:CW-144});T(c,s.big,72,840,s.big.length>6?190:290,{max:CW-144});if(s.sub)T(c,s.sub,72,920,40,{c:'#ffffffcc',w:500,max:CW-144});
+    (s.stats||[]).slice(0,4).forEach(([v,l],k)=>{const x=72+(k%2)*470,y=1100+Math.floor(k/2)*240;T(c,v,x,y,96,{max:440});T(c,l,x,y+52,32,{c:'#ffffffcc',w:500,max:440})});
+    if(s.foot)T(c,s.foot,72,1660,38,{max:CW-144})},
+  list(c,s){if(s.sub)T(c,s.sub,72,420,38,{c:'#ffffffcc',w:500,max:CW-144});
+    (s.items||[]).slice(0,5).forEach((it,k)=>{const y=480+k*200;box(c,72,y,CW-144,170);T(c,'#'+(k+1),110,y+100,56,{c:'#ffffffaa'});T(c,it.name,220,y+80,50,{max:CW-330});T(c,it.sub||'',220,y+130,30,{c:'#ffffffcc',w:500,max:CW-330});
+      if(it.bar!=null){c.fillStyle='#ffffff30';c.fillRect(220,y+146,CW-330,10);c.fillStyle='#fff';c.fillRect(220,y+146,(CW-330)*Math.max(0.02,Math.min(1,it.bar)),10)}});
+    if(s.note){box(c,72,1500,CW-144,200,'#00000033');T(c,s.note[0],110,1570,32,{c:'#ffffffcc',w:500,max:CW-220});T(c,s.note[1],110,1650,62,{max:CW-220})}},
+  chart(c,s){if(s.sub)T(c,s.sub,72,420,38,{c:'#ffffffcc',w:500});const mx=Math.max(...s.vals,1),bw=(CW-144)/s.vals.length;
+    s.vals.forEach((v,k)=>{const bh=v/mx*420;c.fillStyle=k===s.hi?'#fff':(v?'#ffffffaa':'#ffffff26');c.beginPath();c.roundRect(72+k*bw+6,480+420-Math.max(bh,6),bw-12,Math.max(bh,6),10);c.fill();T(c,s.labels[k],72+k*bw+bw/2,950,24,{a:'center',c:'#ffffffaa',w:500})});
+    (s.stats||[]).slice(0,4).forEach(([v,l,sub],k)=>{const x=72+(k%2)*470,y=1140+Math.floor(k/2)*270;T(c,v,x,y,74,{max:440});T(c,l,x,y+50,32,{c:'#ffffffcc',w:500,max:440});if(sub)T(c,sub,x,y+92,28,{c:'#ffffffaa',w:500,max:440})})},
+  facts(c,s){(s.cards||[]).slice(0,4).forEach((f,k)=>{const y=440+k*300;box(c,72,y,CW-144,260);c.fillStyle='#fff';c.fillRect(72,y+30,10,200);T(c,f.l,120,y+80,34,{c:'#ffffffcc',w:500,max:CW-220});T(c,f.v,120,y+180,f.v.length>14?60:84,{max:CW-220});if(f.s)T(c,f.s,120,y+232,30,{c:'#ffffffcc',w:500,max:CW-220})})},
+  grid(c,s){(s.cells||[]).slice(0,8).forEach(([l,v],k)=>{const x=72+(k%2)*470,y=420+Math.floor(k/2)*270;box(c,x,y,440,240);T(c,v,x+30,y+130,String(v).length>9?50:72,{max:380});T(c,l,x+30,y+190,30,{c:'#ffffffcc',w:500,max:380})});
+    if(s.foot)T(c,s.foot,72,1560,40,{max:CW-144})}
+};
+function renderStory(specs){return specs.filter(Boolean).map((s,i,arr)=>{const cv=document.createElement('canvas');cv.width=CW;cv.height=CH;const c=cv.getContext('2d');bgFrame(c,i,arr.length,s.title);SL[s.type](c,s);return cv.toDataURL('image/png')})}
+let WS=[],WI=0;
+function wvShow(i){WI=Math.max(0,Math.min(WS.length-1,i));$('#wvimg').src=WS[WI];$('#wvpr').innerHTML=WS.map((_,k)=>`<i class="${k<=WI?'on':''}"></i>`).join('');$('#wvmsg').textContent=`${WI+1} из ${WS.length}`}
+function dl(u,n){const a=document.createElement('a');a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove()}
+const fname=k=>`itogi-${YR}-${X.slug}-${k+1}.png`;
+$('#wvl').onclick=$('#wvp').onclick=()=>wvShow(WI-1);$('#wvr').onclick=$('#wvn').onclick=()=>wvShow(WI+1);
+$('#wvx').onclick=()=>{$('#wv').style.display='none';document.body.style.overflow=''};
+$('#wvd').onclick=()=>dl(WS[WI],fname(WI));
+$('#wva').onclick=async()=>{for(let k=0;k<WS.length;k++){dl(WS[k],fname(k));await new Promise(r=>setTimeout(r,350))}};
+$('#wvs').onclick=async()=>{try{const b=await (await fetch(WS[WI])).blob(),f=new File([b],fname(WI),{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else $('#wvmsg').textContent='Здесь «Поделиться» недоступно — скачай картинку.'}catch(e){}};
+{let sx=null;const st=document.querySelector('#wv .st');st.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});st.addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>40)wvShow(WI+(dx<0?1:-1));sx=null},{passive:true})}
+document.addEventListener('keydown',e=>{if($('#wv').style.display!=='flex')return;if(e.key==='Escape')$('#wvx').click();if(e.key==='ArrowRight')wvShow(WI+1);if(e.key==='ArrowLeft')wvShow(WI-1)});
+document.addEventListener('click',async e=>{if(!e.target.closest('#storygo')||!STORY)return;try{await document.fonts.load('700 80px Unbounded')}catch(x){}
+  WS=renderStory(STORY());$('#wv').style.display='flex';document.body.style.overflow='hidden';wvShow(0)});
+const pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
+
+// ====== движки ======
+const E={};
+
+// ---------- DOTA 2 (OpenDota, открытые данные) ----------
+E.dota=()=>{
+  const OD='https://api.opendota.com/api';
+  const RK=['','Рекрут','Страж','Рыцарь','Герой','Легенда','Властелин','Божество','Титан'];
+  const medal=t=>!t?'Без звания':RK[Math.floor(t/10)]+(t%10&&Math.floor(t/10)<8?' '+(t%10):'');
+  $('#connect').innerHTML=`<h2>Найти игрока</h2><form class="row" id="f"><label style="flex:3 1 320px">Ссылка Steam, SteamID64, Dota ID или ник
+    <input id="q" placeholder="steamcommunity.com/profiles/7656… или ник" autocomplete="off" value="${esc(ls.get('dota_q')||'')}"></label><button class="btn" id="go">Анализ</button></form>
+    <div class="err" id="err"></div><div class="sug" id="sug"></div>
+    <p class="small mut" style="margin:8px 0 0">Данные берутся из открытой статистики OpenDota. В настройках Dota 2 должна быть включена «Общедоступная история матчей».</p>`;
+  const j=async p=>{let r;try{r=await fetch(OD+p)}catch(e){throw new Error('OpenDota не ответил. Проверь интернет.')}if(r.status===429)throw new Error('Слишком много запросов к OpenDota — подожди минуту.');if(!r.ok)throw new Error('OpenDota ответил ошибкой '+r.status);return r.json()};
+  let HER=null,ID=null,P=null;
+  async function find(q){q=q.trim();let m;
+    if(m=q.match(/(7656\d{13})/))return String(BigInt(m[1])-76561197960265728n);
+    if(m=q.match(/players\/(\d{3,12})/))return m[1];
+    if(/^\d{3,12}$/.test(q))return q;
+    if(m=q.match(/steamcommunity\.com\/id\/([^/?#]+)/i))q=decodeURIComponent(m[1]);
+    const L=await j('/search?q='+encodeURIComponent(q));
+    if(!L.length)throw new Error('Игрок не найден. Попробуй ссылку на Steam-профиль.');
+    $('#sug').innerHTML='<span class="small mut">Выбери игрока:</span>'+L.slice(0,8).map(p=>`<button type="button" class="pl" data-id="${esc(p.account_id)}"><img src="${esc(p.avatarfull||'')}" alt=""><span>${esc(p.personaname)}<br><span class="small mut">ID ${esc(p.account_id)}</span></span></button>`).join('');
+    return null}
+  $('#sug').addEventListener('click',e=>{const b=e.target.closest('.pl');if(b){$('#sug').innerHTML='';load(b.dataset.id)}});
+  $('#f').onsubmit=async e=>{e.preventDefault();err('');$('#sug').innerHTML='';const q=$('#q').value;if(!q.trim())return;ls.set('dota_q',q.trim());
+    try{const id=await find(q);if(id)load(id)}catch(x){err(x.message)}};
+  async function load(id){
+    ID=id;err('Загружаю профиль…');$('#go').disabled=true;
+    try{
+      if(!HER){const h=await j('/heroes');HER={};h.forEach(x=>HER[x.id]=x.localized_name)}
+      const [r,peers0]=await Promise.all([j('/players/'+id),Promise.resolve(null)]);
+      if(!r||!r.profile)throw new Error('Профиль скрыт или не найден. Включи «Общедоступную историю матчей» в настройках Dota 2.');
+      P=r;err('Загружаю матчи…');await draw();err('');
+    }catch(x){err(x.message)}
+    $('#go').disabled=false;
+  }
+  async function draw(){
+    const[from,to]=perRange(),days=PER.k==='all'?0:Math.ceil((Date.now()-from)/864e5);
+    const dq=days?`date=${days}&`:'';
+    const pr=['kills','deaths','assists','hero_id','start_time','duration','player_slot','radiant_win','game_mode'].map(x=>'project='+x).join('&');
+    const[ms,peers]=await Promise.all([j(`/players/${ID}/matches?${dq}${pr}`),j(`/players/${ID}/peers?${dq.replace(/&$/,'')}`).catch(()=>[])]);
+    const L=ms.map(m=>({...m,t:m.start_time*1000,win:(m.player_slot<128)===m.radiant_win})).filter(m=>m.t>=from&&m.t<=to).sort((a,b)=>a.t-b.t);
+    const n=L.length,w=L.filter(m=>m.win).length,S=f=>L.reduce((a,m)=>a+(f(m)||0),0),K=S(m=>m.kills),D=S(m=>m.deaths),A=S(m=>m.assists);
+    const hrs=S(m=>m.duration)/3600;
+    const mo=new Array(12).fill(0);L.forEach(m=>mo[new Date(m.t).getMonth()]++);
+    const hm=new Map();L.forEach(m=>{const h=HER[m.hero_id]||('Герой '+m.hero_id);if(!hm.has(h))hm.set(h,{h,n:0,w:0,k:0});const o=hm.get(h);o.n++;if(m.win)o.w++;o.k+=m.kills});
+    const heroes=[...hm.values()].sort((a,b)=>b.n-a.n),bestHero=heroes.filter(x=>x.n>=3).sort((a,b)=>b.w/b.n-a.w/a.n)[0];
+    const pe=(peers||[]).filter(p=>p.with_games>0).sort((a,b)=>b.with_games-a.with_games),bestMate=pe.filter(p=>p.with_games>=3).sort((a,b)=>b.with_win/b.with_games-a.with_win/a.with_games)[0];
+    const top=L.slice().sort((a,b)=>b.kills-a.kills||(b.kills+b.assists)-(a.kills+a.assists)).slice(0,3);
+    let st=0,bs=0;L.forEach(m=>{st=m.win?st+1:0;bs=Math.max(bs,st)});
+    const dm=new Map();L.forEach(m=>{const k=ymd(new Date(m.t));if(!dm.has(k))dm.set(k,{t:m.t,n:0,w:0});const o=dm.get(k);o.n++;if(m.win)o.w++});
+    const bestDay=[...dm.values()].filter(x=>x.n>=2).sort((a,b)=>(b.w*2-b.n)-(a.w*2-a.n))[0];
+    const am=mo.indexOf(Math.max(...mo));
+    const p=P.profile;
+    const kda=((K+A)/Math.max(1,D)).toFixed(2);
+    STORY=()=>[
+      {type:'cover',title:`Твой ${YR} в Dota 2`,kicker:'сыграно матчей',big:String(n),stats:[[w,'побед'],[pct(w,n),'винрейт'],[nf(hrs)+' ч','в игре'],[kda,'KDA']],foot:'Звание: '+medal(P.rank_tier)},
+      pe.length&&{type:'list',title:'Твоя пати',sub:'С кем играл чаще всего',items:pe.slice(0,3).map(q=>({name:q.personaname||'ID '+q.account_id,sub:`${q.with_games} матчей вместе · ${pct(q.with_win,q.with_games)} побед`,bar:q.with_games/pe[0].with_games})),note:bestMate?['Лучший тиммейт по винрейту',`${bestMate.personaname||'ID '+bestMate.account_id} · ${pct(bestMate.with_win,bestMate.with_games)}`]:null},
+      heroes.length&&{type:'list',title:'Твои герои',sub:'На ком играл больше всего',items:heroes.slice(0,5).map(x=>({name:x.h,sub:`${x.n} матчей · ${pct(x.w,x.n)} побед`,bar:x.n/heroes[0].n})),note:bestHero?['Лучший винрейт',`${bestHero.h} · ${pct(bestHero.w,bestHero.n)}`]:null},
+      top.length&&{type:'facts',title:'Лучшие матчи',cards:top.map((m,k)=>({l:`#${k+1} · ${HER[m.hero_id]||''} · ${dd(m.t)}`,v:`${m.kills}/${m.deaths}/${m.assists}`,s:m.win?'победа':'поражение'}))},
+      {type:'chart',title:'Когда ты играл',sub:'Матчи по месяцам',vals:mo,labels:MS,hi:am,stats:[[MN[am],'самый активный месяц',mo[am]+' матчей'],[bs+' подряд','лучшая серия побед'],[bestDay?dd(bestDay.t):'—','лучший день',bestDay?`${bestDay.w} побед из ${bestDay.n}`:''],[nf(hrs/2),'фильмов за это время','если фильм — 2 часа']]},
+      {type:'grid',title:`${p.personaname}: ${YR}`,cells:[['матчей',n],['винрейт',pct(w,n)],['KDA',kda],['часов в игре',nf(hrs)],['любимый герой',heroes[0]?heroes[0].h:'—'],['тиммейт года',pe[0]?(pe[0].personaname||'ID'):'—'],['звание',medal(P.rank_tier)],['серия побед',bs]]}];
+    $('#res').innerHTML=`<div class="card" style="display:flex;flex-wrap:wrap;gap:16px;align-items:center"><img src="${esc(p.avatarfull||'')}" alt="" style="width:72px;height:72px;border-radius:16px">
+      <div style="flex:1 1 220px"><h2 style="margin:0">${esc(p.personaname)}</h2><div class="mut">Звание: <b style="color:var(--ink)">${esc(medal(P.rank_tier))}</b>${P.leaderboard_rank?' · место в рейтинге '+esc(P.leaderboard_rank):''} ·
+      <a href="https://www.opendota.com/players/${esc(ID)}" target="_blank" rel="noopener" style="color:var(--b)">OpenDota</a></div></div></div>
+      ${perHTML()}
+      <div class="tiles">${tile(n,'матчей')}${tile(n?Math.round(w/n*100)+'%':'—','винрейт')}${tile(`${w}–${n-w}`,'победы–поражения')}${tile(n?((K+A)/Math.max(1,D)).toFixed(2):'—','KDA')}${tile(n?(K/n).toFixed(1):'—','убийств за матч')}${tile(nf(hrs)+' ч','в игре')}</div>
+      ${yearBlock([
+        bestMate&&{i:'ti-users',t:'Лучший тиммейт',v:bestMate.personaname||('ID '+bestMate.account_id),s:`${Math.round(bestMate.with_win/bestMate.with_games*100)}% побед за ${bestMate.with_games} матчей вместе`},
+        pe[0]&&{i:'ti-user-heart',t:'Чаще всего играл с',v:pe[0].personaname||('ID '+pe[0].account_id),s:`${pe[0].with_games} матчей · ${pe[0].with_win} побед`},
+        {i:'ti-medal',t:'Звание',v:medal(P.rank_tier),s:P.leaderboard_rank?'место в рейтинге '+P.leaderboard_rank:'текущее звание'},
+        top[0]&&{i:'ti-flame',t:'Лучший матч',v:`${top[0].kills}/${top[0].deaths}/${top[0].assists}`,s:`${HER[top[0].hero_id]||''} · ${dd(top[0].t)} · ${top[0].win?'победа':'поражение'}`},
+        heroes[0]&&{i:'ti-sword',t:'Любимый герой',v:heroes[0].h,s:`${heroes[0].n} матчей · ${Math.round(heroes[0].w/heroes[0].n*100)}% побед`},
+        bestHero&&{i:'ti-trophy',t:'Лучший герой по винрейту',v:bestHero.h,s:`${Math.round(bestHero.w/bestHero.n*100)}% за ${bestHero.n} матчей`},
+        n&&{i:'ti-calendar-stats',t:'Самый активный месяц',v:MN[am],s:mo[am]+' матчей'},
+        {i:'ti-chevrons-up',t:'Серия побед',v:bs+' подряд'},
+        bestDay&&{i:'ti-sun',t:'Лучший день',v:dd(bestDay.t),s:`${bestDay.w} побед из ${bestDay.n}`}],'Итоги считаются за выбранный период. Картинки для сторис — скоро.')}
+      <div class="two"><div class="card"><h2>Матчи по месяцам</h2>${mchart(mo,MN,am)}</div><div class="card"><h2>Лучшие матчи</h2><table>${top.map(m=>`<tr><td>${esc(HER[m.hero_id]||'')}<br><span class="small mut">${dd(m.t)}</span></td><td class="n">${m.kills}/${m.deaths}/${m.assists}</td><td class="n ${m.win?'w':'l'}">${m.win?'W':'L'}</td></tr>`).join('')||'<tr><td class="mut">Нет матчей.</td></tr>'}</table></div></div>
+      <div class="two"><div class="card"><h2>Герои</h2><div class="scroll"><table><tr><th>Герой</th><th class="n">Матчей</th><th class="n">Винрейт</th><th class="n">Убийств</th></tr>${heroes.slice(0,12).map(x=>`<tr><td>${esc(x.h)}</td><td class="n">${x.n}</td><td class="n">${Math.round(x.w/x.n*100)}%</td><td class="n">${(x.k/x.n).toFixed(1)}</td></tr>`).join('')}</table></div></div>
+        <div class="card"><h2>Тиммейты</h2><div class="scroll"><table><tr><th>Игрок</th><th class="n">Вместе</th><th class="n">Побед</th><th class="n">Винрейт</th></tr>${pe.slice(0,12).map(x=>`<tr><td>${esc(x.personaname||'ID '+x.account_id)}</td><td class="n">${x.with_games}</td><td class="n">${x.with_win}</td><td class="n">${Math.round(x.with_win/x.with_games*100)}%</td></tr>`).join('')||'<tr><td class="mut">Нет данных.</td></tr>'}</table></div></div></div>`;
+    $('#res').style.display='grid';bindPer(()=>{err('Загружаю…');draw().then(()=>err('')).catch(x=>err(x.message))});
+  }
+};
+
+// ---------- ВЫПИСКА: общий загрузчик (банки + заказы сервисов) ----------
+const SKEY='an_stmt_v1';
+function saveStmt(ops,name){try{localStorage.setItem(SKEY,JSON.stringify({name,at:Date.now(),ops:ops.slice(-30000).map(o=>[o.t,Math.round(o.a*100)/100,o.cat,o.desc,o.cb||0])}))}catch(e){}}
+function loadStmt(){try{const j=JSON.parse(localStorage.getItem(SKEY)||'null');return j&&j.ops?{...j,ops:j.ops.map(r=>({t:r[0],a:r[1],cat:r[2],desc:r[3],cb:r[4]}))}:null}catch(e){return null}}
+const num=v=>{if(typeof v==='number')return v;let s=String(v??'').replace(/ |\s/g,'').replace('−','-').replace(/[^\d,.\-+]/g,'');if(/,\d{1,2}$/.test(s))s=s.replace(/\./g,'').replace(',','.');else s=s.replace(/,/g,'');const x=parseFloat(s);return isFinite(x)?x:NaN};
+const dt=v=>{if(v instanceof Date)return v.getTime();if(typeof v==='number'&&v>20000&&v<80000)return Math.round((v-25569)*864e5)+new Date().getTimezoneOffset()*6e4;
+  const s=String(v??'').trim();let m=s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})(?:[ T,]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if(m){let y=+m[3];if(y<100)y+=2000;return new Date(y,+m[2]-1,+m[1],+(m[4]||0),+(m[5]||0)).getTime()}
+  m=s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/);if(m)return new Date(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0)).getTime();return NaN};
+function csv(text){const first=text.split(/\r?\n/).slice(0,5).join('\n');const dl=[';','\t',','].sort((a,b)=>first.split(b).length-first.split(a).length)[0];
+  const out=[];let row=[],cur='',q=false;for(let i=0;i<text.length;i++){const ch=text[i];
+    if(q){if(ch==='"'){if(text[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}
+    else if(ch==='"')q=true;else if(ch===dl){row.push(cur);cur=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cur);out.push(row);row=[];cur=''}else cur+=ch}
+  if(cur||row.length){row.push(cur);out.push(row)}return out.filter(r=>r.some(c=>String(c).trim()))}
+const KWC={date:/дата( операции| заказа| покупки)?|date|время/i,amount:/^сумма( операции| заказа)?$|сумма в валюте счета|сумма операции|итого|стоимость|amount|price|^сумма|^цена/i,out:/расход|списан|дебет|debit/i,inc:/приход|зачисл|поступ|кредит|credit/i,
+  cat:/категори|category|магазин|ресторан|продавец|маршрут|направлен|shop|store/i,desc:/описани|назначени|контрагент|получатель|место|merchant|description|наименован|товар|состав|блюдо|item|product/i,cb:/кэшб|кешб|cashback/i,status:/статус|status/i};
+function guess(head){const c={};head.forEach((h,i)=>{h=String(h||'').trim();for(const k of Object.keys(KWC))if(c[k]==null&&KWC[k].test(h)){if(k==='amount'&&/кэшб|бонус/i.test(h))continue;c[k]=i;break}});return c}
+function stmtLoader(box,opt){
+  // opt: {title, hint:[...], demo:()=>rows, onOps:(ops,{demo,name})=>{}}
+  box.innerHTML=`<h2>${opt.title}</h2>
+    <div class="drop" id="dz"><i class="ti ti-file-spreadsheet" aria-hidden="true"></i><p style="margin:6px 0 2px;font-weight:800">Перетащи файл сюда или нажми, чтобы выбрать</p><p class="small mut" style="margin:0">CSV или Excel (.xlsx, .xls) · файл не покидает твоё устройство</p><input type="file" accept=".csv,.txt,.xlsx,.xls" hidden></div>
+    <ol class="ol small mut">${opt.hint.map(x=>`<li>${x}</li>`).join('')}</ol>
+    <div class="row" style="margin-top:10px">${opt.saved?`<button type="button" class="btn" id="usesaved"><i class="ti ti-history" aria-hidden="true"></i>${esc(opt.saved)}</button>`:''}<button type="button" class="btn ghost" id="demo"><i class="ti ti-eye" aria-hidden="true"></i>Посмотреть на примере</button></div>
+    <div class="err" id="err"></div><div id="map"></div>`;
+  let ROWS=null,HEAD=null,COL=null,DEMO=false,NAME='';
+  function load(rows){let hi=0,best=-1;rows.slice(0,30).forEach((r,i)=>{const sc=Object.keys(guess(r)).length;if(sc>best){best=sc;hi=i}});
+    HEAD=rows[hi].map(x=>String(x||'').trim());ROWS=rows.slice(hi+1);COL=guess(HEAD);mapUI();apply()}
+  function mapUI(){const o=k=>`<option value="">—</option>`+HEAD.map((h,i)=>`<option value="${i}" ${COL[k]===i?'selected':''}>${esc(h||'Столбец '+(i+1))}</option>`).join('');
+    $('#map').innerHTML=DEMO?'':`<details style="margin-top:12px" ${COL.date==null||(COL.amount==null&&COL.out==null)?'open':''}><summary class="small" style="cursor:pointer;font-weight:700">Столбцы файла (если что-то определилось неверно)</summary>
+      <div class="row" style="margin-top:10px">${[['date','Дата'],['amount','Сумма'],['out','Расход (если отдельно)'],['inc','Приход (если отдельно)'],['cat',opt.catLabel||'Категория'],['desc',opt.descLabel||'Описание / место'],['cb','Кэшбэк']].map(([k,l])=>`<label>${l}<select data-k="${k}">${o(k)}</select></label>`).join('')}</div>
+      <label class="cons" style="margin-top:10px"><input type="checkbox" id="pos"><span>Траты в файле записаны положительными числами</span></label></details>`;
+    if(!DEMO){$('#map').querySelectorAll('select').forEach(s=>s.onchange=()=>{COL[s.dataset.k]=s.value===''?null:+s.value;apply()});$('#pos').onchange=apply}}
+  function apply(){
+    if(COL.date==null||(COL.amount==null&&COL.out==null&&COL.inc==null)){err('Не нашёл столбцы даты или суммы — выбери их ниже.');return}
+    const pos=$('#pos')&&$('#pos').checked;const OPS=[];
+    ROWS.forEach(r=>{const t=dt(r[COL.date]);if(!isFinite(t))return;if(COL.status!=null&&/fail|отклон|отмен/i.test(r[COL.status]||''))return;
+      let a;if(COL.amount!=null)a=num(r[COL.amount]);else{const o=num(r[COL.out]),i=num(r[COL.inc]);a=(isFinite(i)?Math.abs(i):0)-(isFinite(o)?Math.abs(o):0)}
+      if(!isFinite(a)||!a)return;if(pos&&COL.amount!=null)a=-a;
+      OPS.push({t,a,cat:COL.cat!=null?String(r[COL.cat]||'').trim()||'Без категории':'Без категории',desc:COL.desc!=null?String(r[COL.desc]||'').trim():'',cb:COL.cb!=null?num(r[COL.cb])||0:0})});
+    if(!OPS.length){err('Не удалось прочитать операции. Проверь столбцы ниже.');return}
+    if(!OPS.some(o=>o.a<0)&&!pos)OPS.forEach(o=>o.a=-o.a);
+    err('');opt.onOps(OPS.sort((x,y)=>x.t-y.t),{demo:DEMO,name:NAME});
+  }
+  async function file(f){err('Читаю файл…');DEMO=false;NAME=f.name;
+    try{if(/\.xlsx?$/i.test(f.name)){await need('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
+        load(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''}))}
+      else{const buf=await f.arrayBuffer();let t=new TextDecoder('utf-8').decode(buf);if(/�/.test(t.slice(0,2000)))t=new TextDecoder('windows-1251').decode(buf);load(csv(t))}}
+    catch(x){err('Не получилось прочитать файл: '+(x.message||x))}}
+  dropZone('#dz','',file);
+  $('#demo').onclick=()=>{DEMO=true;NAME='пример';load(opt.demo())};
+  if(opt.saved)$('#usesaved').onclick=()=>{const s=loadStmt();if(s)opt.onOps(s.ops,{demo:false,name:s.name,saved:true})};
+}
+// псевдослучайные примеры
+function rnd(seed){let s=seed;return()=>{s=(s*9301+49297)%233280;return s/233280}}
+const dstr=t=>{const d=new Date(t);return`${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+function demoBank(){const cats=[['Супермаркеты',['PYATEROCHKA 1234','PEREKRESTOK','VKUSVILL'],900],['Рестораны',['SHOKOLADNICA','DODO PIZZA','KOFEMANIYA'],1200],['Транспорт',['YANDEX.GO','METRO'],350],['Маркетплейсы',['WILDBERRIES','OZON.RU','YANDEX.MARKET'],2100],['Доставка',['SAMOKAT','YANDEX.EDA','YANDEX LAVKA'],1100],['Развлечения',['KINO','STEAM'],800],['Связь',['MTS'],600],['Здоровье',['APTEKA'],700]];
+  const rows=[['Дата операции','Сумма операции','Категория','Описание','Кэшбэк']];const now=new Date(),r=rnd(7);
+  for(let d=0;d<520;d++){const t=now.getTime()-d*864e5;const k=Math.floor(r()*4);for(let i=0;i<k;i++){const c=cats[Math.floor(r()*cats.length)];rows.push([dstr(t-Math.floor(r()*14)*36e5),'-'+Math.round(c[2]*(0.3+r()*1.6)),c[0],c[1][Math.floor(r()*c[1].length)],Math.round(c[2]*0.01)])}
+    const dd_=new Date(t);if(dd_.getDate()===5||dd_.getDate()===20)rows.push([dstr(t),'60000','Зарплата','Работодатель',0])}
+  return rows}
+// ---------- БАНКИ ----------
+E.bank=()=>{
+  const sv=loadStmt();
+  stmtLoader($('#connect'),{title:'Загрузи выписку',hint:[`В приложении или личном кабинете «${esc(X.name)}» найди выписку или историю операций.`,'Выбери период и формат CSV или Excel и скачай файл.','Загрузи его сюда — анализ появится ниже. Выписка запомнится в этом браузере, чтобы посмотреть траты на Ozon, Самокат и других сервисах без повторной загрузки.'],
+    saved:sv?`Взять загруженную ранее выписку (${nf(sv.ops.length)} операций)`:'',demo:demoBank,
+    onOps:(ops,meta)=>{OPS=ops;DEMO=meta.demo;if(!meta.demo&&!meta.saved)saveStmt(ops,meta.name);draw()}});
+  let OPS=[],DEMO=false;
+  function draw(){
+    const[from,to]=perRange(),now=new Date(),y0=new Date(YR,0,1).getTime();
+    const inP=OPS.filter(o=>o.t>=from&&o.t<=to),sp=o=>o.a<0?-o.a:0,S=(L,f)=>L.reduce((a,o)=>a+f(o),0);
+    const spAll=S(OPS,sp),spY=S(OPS.filter(o=>o.t>=y0),sp),spP=S(inP,sp),inc=S(inP,o=>o.a>0?o.a:0),cb=S(inP,o=>o.cb||0);
+    const exp=inP.filter(o=>o.a<0),dayN=Math.max(1,Math.round((Math.min(to,Date.now())-Math.max(from,OPS[0]?OPS[0].t:from))/864e5));
+    const cm=new Map();exp.forEach(o=>cm.set(o.cat,(cm.get(o.cat)||0)-o.a));const cats=[...cm].sort((a,b)=>b[1]-a[1]);
+    const pm=new Map();exp.filter(o=>o.desc).forEach(o=>{const k=o.desc.slice(0,60);if(!pm.has(k))pm.set(k,{k,s:0,n:0});const x=pm.get(k);x.s-=o.a;x.n++});const places=[...pm.values()];
+    const bySum=places.slice().sort((a,b)=>b.s-a.s).slice(0,8);
+    const big=exp.slice().sort((a,b)=>a.a-b.a).slice(0,5);
+    const yr=OPS.filter(o=>o.t>=y0),mo=new Array(12).fill(0);yr.forEach(o=>{if(o.a<0)mo[new Date(o.t).getMonth()]-=o.a});const hm=mo.indexOf(Math.max(...mo));
+    const ycm=new Map();yr.filter(o=>o.a<0).forEach(o=>ycm.set(o.cat,(ycm.get(o.cat)||0)-o.a));const ycat=[...ycm].sort((a,b)=>b[1]-a[1])[0];
+    const ypm=new Map();yr.filter(o=>o.a<0&&o.desc).forEach(o=>ypm.set(o.desc,(ypm.get(o.desc)||0)+1));const yplace=[...ypm].sort((a,b)=>b[1]-a[1])[0];
+    const ybig=yr.filter(o=>o.a<0).sort((a,b)=>a.a-b.a)[0];
+    const elapsed=Math.round((Math.min(now,new Date(YR,11,31))-y0)/864e5)+1,spentDays=new Set(yr.filter(o=>o.a<0).map(o=>ymd(new Date(o.t)))).size;
+    // сервисы в тратах
+    const svc=ALL.filter(x=>x.kw).map(x=>{const re=new RegExp(x.kw,'i');const L=exp.filter(o=>re.test(o.desc+' '+o.cat));return{x,s:S(L,sp),n:L.length}}).filter(v=>v.n).sort((a,b)=>b.s-a.s);
+    const yexp=yr.filter(o=>o.a<0),ycats=[...ycm].sort((a,b)=>b[1]-a[1]),ypS=new Map();yexp.filter(o=>o.desc).forEach(o=>{const k=o.desc.slice(0,40);if(!ypS.has(k))ypS.set(k,{k,s:0,n:0});const q=ypS.get(k);q.s-=o.a;q.n++});
+    const yplaces=[...ypS.values()].sort((a,b)=>b.s-a.s),past=mo.slice(0,(now.getFullYear()===YR?now.getMonth():11)+1),cheap=past.indexOf(Math.min(...past.filter(v=>v>0).concat([Infinity]))),cbY=S(yr,o=>o.cb||0),incY=S(yr,o=>o.a>0?o.a:0),fn=fun(spY||1);
+    const ysvc=ALL.filter(x=>x.kw).map(x=>{const re=new RegExp(x.kw,'i');const L=yexp.filter(o=>re.test(o.desc+' '+o.cat));return{x,s:S(L,sp),n:L.length}}).filter(v=>v.n).sort((a,b)=>b.s-a.s);
+    STORY=()=>[
+      {type:'cover',title:`Твой ${YR} с «${X.name}»`,kicker:'потрачено за год',big:rub(spY),stats:[[nf(yexp.length),'покупок'],[rub(spY/elapsed),'в среднем в день'],[Math.max(0,elapsed-spentDays),'дней без трат'],cbY?[rub(cbY),'кэшбэк']:[rub(incY),'поступления']]},
+      ycats.length&&{type:'list',title:'Куда ушли деньги',sub:'Категории года',items:ycats.slice(0,5).map(([k,v])=>({name:k,sub:`${rub(v)} · ${pct(v,spY)}`,bar:v/ycats[0][1]}))},
+      yplaces.length&&{type:'list',title:'Твои места',sub:'Где оставил больше всего',items:yplaces.slice(0,5).map(q=>({name:q.k,sub:`${rub(q.s)} · ${rz(q.n)}`,bar:q.s/yplaces[0].s})),note:yplace?['Любимое место',`${yplace[0]} · ${rz(yplace[1])}`]:null},
+      {type:'chart',title:'Твой год по месяцам',sub:'Траты по месяцам',vals:mo.map(Math.round),labels:MS,hi:hm,stats:[[MN[hm],'самый дорогой месяц',rub(mo[hm])],[cheap>=0?MN[cheap]:'—','самый экономный',cheap>=0?rub(mo[cheap]):''],[ybig?rub(-ybig.a):'—','самая крупная покупка',ybig?(ybig.desc||ybig.cat).slice(0,28):''],[fn.v,fn.t.toLowerCase(),fn.s]]},
+      ysvc.length&&{type:'list',title:'Сервисы года',sub:'На что ушло больше всего',items:ysvc.slice(0,5).map(v=>({name:v.x.name,sub:`${rub(v.s)} · ${rz(v.n)}`,bar:v.s/ysvc[0].s}))},
+      {type:'grid',title:`Мой ${YR}`,cells:[['потрачено',rub(spY)],['покупок',nf(yexp.length)],['категория года',ycat?ycat[0]:'—'],['место года',yplace?yplace[0]:'—'],['дорогой месяц',MN[hm]],['крупная покупка',ybig?rub(-ybig.a):'—'],['дней без трат',Math.max(0,elapsed-spentDays)],[cbY?'кэшбэк':'в день',cbY?rub(cbY):rub(spY/elapsed)]]}];
+    $('#res').innerHTML=`${DEMO?'<p class="small mut" style="margin:0">Это пример на выдуманных данных. Загрузи свою выписку, чтобы увидеть свои траты.</p>':''}${perHTML()}
+      <div class="tiles">${tile(rub(spAll),'траты за всё время')}${tile(rub(spY),'траты за '+YR+' год')}${tile(rub(spP),'траты за период')}${tile(rub(inc),'поступления за период')}${tile(rub(spP/dayN),'в среднем в день')}${tile(exp.length,'покупок за период')}${cb?tile(rub(cb),'кэшбэк за период'):''}</div>
+      ${yearBlock([{i:'ti-wallet',t:'Траты за год',v:rub(spY),s:`за всё время в выписке ${rub(spAll)}`},
+        ycat&&{i:'ti-category',t:'Самая затратная категория',v:ycat[0],s:rub(ycat[1])},
+        yplace&&{i:'ti-map-pin',t:'Любимое место покупок',v:yplace[0],s:rz(yplace[1])},
+        spY&&{i:'ti-calendar-dollar',t:'Самый дорогой месяц',v:MN[hm],s:rub(mo[hm])},
+        ybig&&{i:'ti-receipt',t:'Самая крупная покупка',v:rub(-ybig.a),s:`${ybig.desc||ybig.cat} · ${dd(ybig.t)}`},
+        {i:'ti-mood-smile',t:'Дней без трат',v:Math.max(0,elapsed-spentDays),s:`из ${elapsed} дней года`},
+        cb&&{i:'ti-coins',t:'Кэшбэк за год',v:rub(S(yr,o=>o.cb||0))},
+        spY&&fun(spY)])}
+      ${svc.length?`<div class="card"><h2>Сервисы в твоих тратах</h2><p class="mut small" style="margin:-6px 0 12px">Нажми на сервис — откроется его анализ по этой выписке.</p><div class="svcs">${svc.slice(0,16).map(v=>`<a class="svi" href="${url(v.x)}" style="--c:${v.x.color}">${ico(v.x)}<span><b>${esc(v.x.name)}</b><span class="small mut">${rub(v.s)} · ${rz(v.n)}</span></span></a>`).join('')}</div></div>`:''}
+      <div class="two"><div class="card"><h2>Траты по месяцам ${YR}</h2>${mchart(mo.map(Math.round),MN,hm)}</div><div class="card"><h2>Категории</h2>${bars(cats.slice(0,10),v=>rub(v))}</div></div>
+      <div class="two"><div class="card"><h2>Где тратишь больше всего</h2>${bars(bySum.map(x=>[x.k,x.s,x.n]),(v,r)=>rub(v)+' · '+rz(r[2]))}</div>
+        <div class="card"><h2>Самые крупные покупки</h2><table>${big.map(o=>`<tr><td>${esc(o.desc||o.cat)}<br><span class="small mut">${dd(o.t)} · ${esc(o.cat)}</span></td><td class="n"><b>${rub(-o.a)}</b></td></tr>`).join('')||'<tr><td class="mut">Нет трат.</td></tr>'}</table></div></div>`;
+    $('#res').style.display='grid';bindPer(draw);
+  }
+};
+// весёлые сравнения
+function fun(sum){const F=[['чашек кофе',250,'ti-coffee'],['поездок на метро',70,'ti-train'],['пицц',700,'ti-pizza'],['походов в кино',450,'ti-movie'],['шаурм',300,'ti-meat']];
+  const f=F[Math.floor(sum)%F.length];return{i:f[2],t:'Это примерно как',v:nf(sum/f[1])+' '+f[0],s:`если считать по ${f[1]} ₽`}}
+// ---------- ЗАКАЗЫ СЕРВИСОВ (доставка, маркетплейсы, путешествия) ----------
+const FLV={food:{one:'заказ',many:'заказов',hungry:'Самый «голодный» месяц',fav:'Любимый заказ',icon:'ti-tools-kitchen-2'},
+  market:{one:'покупка',many:'покупок',hungry:'Самый «шопинговый» месяц',fav:'Любимая покупка',icon:'ti-shopping-cart'},
+  travel:{one:'поездка',many:'поездок',hungry:'Самый «путешествующий» месяц',fav:'Любимое направление',icon:'ti-plane-departure'}};
+E.orders=()=>{
+  const isTaxi=X.name==='Яндекс Go',F=isTaxi?{one:'поездка',many:'поездок',hungry:'Месяц, когда ездил больше всего',fav:'Частый маршрут',icon:'ti-car'}:(FLV[X.cat.id]||FLV.market);
+  const re=new RegExp(X.kw,'i');const sv=loadStmt();
+  let ALLOPS=[],MODE='stmt',DEMO=false;
+  $('#connect').innerHTML=`<div class="tabs2"><button type="button" class="on" data-m="stmt"><i class="ti ti-building-bank" aria-hidden="true"></i>Из выписки банка</button><button type="button" data-m="file"><i class="ti ti-list-details" aria-hidden="true"></i>Файл заказов</button></div><div id="ld"></div>`;
+  const kwShow=X.kw.replace(/\\[.]/g,'.').replace(/\(\?[!=][^)]*\)/g,'').split('|').slice(0,3).map(s=>s.replace(/[\\^$.?()\[\]]/g,'')).join(', ');
+  function mount(){
+    if(MODE==='stmt')stmtLoader($('#ld'),{title:`Найдём все ${F.many} «${esc(X.name)}» в выписке`,hint:['Скачай выписку своей карты в приложении банка (CSV или Excel) и загрузи сюда.',`Анализатор сам найдёт оплаты «${esc(X.name)}» — по словам: ${esc(kwShow)}.`,'Выписка запомнится в этом браузере — для других сервисов загружать не придётся.'],
+      saved:sv?`Взять загруженную ранее выписку (${nf(sv.ops.length)} операций)`:'',demo:demoOrders,onOps:(ops,meta)=>{if(!meta.demo&&!meta.saved)saveStmt(ops,meta.name);DEMO=meta.demo;ALLOPS=ops.filter(o=>re.test(o.desc+' '+o.cat));
+        if(!ALLOPS.length){err(`В выписке не нашлось оплат «${X.name}». Если сервис записан иначе — загрузи файл заказов во второй вкладке.`);return}draw()}});
+    else stmtLoader($('#ld'),{title:'Загрузи файл заказов',catLabel:isTaxi||X.cat.id==='travel'?'Маршрут / город':'Магазин / ресторан',descLabel:'Товар / состав заказа',
+      hint:['Подойдёт любая таблица CSV или Excel со столбцами «дата» и «сумма».','Если есть столбец с составом заказа или товаром — покажем любимый заказ.','Ничего никуда не отправляется.'],demo:demoOrders,onOps:(ops,meta)=>{DEMO=meta.demo;ALLOPS=ops;draw()}});
+  }
+  $('#connect').querySelector('.tabs2').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;MODE=b.dataset.m;$('#connect').querySelectorAll('.tabs2 button').forEach(x=>x.classList.toggle('on',x===b));$('#res').style.display='none';mount()});
+  mount();
+  function demoOrders(){const r=rnd(X.name.length*37),rows=[['Дата','Сумма','Магазин','Состав заказа']],now=Date.now();
+    const items={food:['Пицца Пепперони','Ролл Филадельфия','Бургер и картошка','Шаурма','Сырники','Молоко, хлеб, бананы','Кофе и круассан','Салат Цезарь'],market:['Кроссовки','Наушники','Чехол для телефона','Футболка','Книга','Подарок маме','Корм для кота','Зарядка'],travel:['Москва — Казань','Казань — Москва','Москва — Сочи','Москва — Санкт-Петербург','Отель на 2 ночи']}[isTaxi?'travel':X.cat.id]||['Заказ'];
+    const taxi=['Дом — Работа','Работа — Дом','Дом — Центр','Аэропорт — Дом'];const base={food:900,market:1800,travel:4500}[X.cat.id]||1500;
+    for(let d=0;d<500;d++){if(r()<(X.cat.id==='travel'&&!isTaxi?0.03:0.35)){const t=now-d*864e5-Math.floor(r()*14)*36e5;const it=(isTaxi?taxi:items)[Math.floor(r()*r()*(isTaxi?taxi:items).length)];
+      rows.push([dstr(t),'-'+Math.round((isTaxi?380:base)*(0.4+r()*1.4)),X.name,it]);if(r()<0.04)rows.push([dstr(t+864e5),String(Math.round(base*0.6)),X.name,'Возврат: '+it])}}
+    return rows}
+  function draw(){
+    const[from,to]=perRange(),y0=new Date(YR,0,1).getTime(),now=new Date();
+    const ord=ALLOPS.filter(o=>o.a<0).map(o=>({...o,s:-o.a})),ret=ALLOPS.filter(o=>o.a>0);
+    const inP=ord.filter(o=>o.t>=from&&o.t<=to),Y=ord.filter(o=>o.t>=y0),S=L=>L.reduce((a,o)=>a+o.s,0);
+    const sAll=S(ord),sY=S(Y),sP=S(inP),avg=inP.length?sP/inP.length:0,retP=ret.filter(o=>o.t>=from&&o.t<=to).reduce((a,o)=>a+o.a,0);
+    const top=inP.slice().sort((a,b)=>b.s-a.s).slice(0,5),ytop=Y.slice().sort((a,b)=>b.s-a.s)[0];
+    const keyOf=o=>MODE==='stmt'&&!DEMO?'':(o.desc&&!re.test(o.desc))?o.desc:(o.cat&&o.cat!=='Без категории'&&!re.test(o.cat)?o.cat:'');
+    const fm=new Map();inP.forEach(o=>{const k=keyOf(o);if(k)fm.set(k,(fm.get(k)||0)+1)});const favs=[...fm].sort((a,b)=>b[1]-a[1]);
+    const yfm=new Map();Y.forEach(o=>{const k=keyOf(o);if(k)yfm.set(k,(yfm.get(k)||0)+1)});const yfav=[...yfm].sort((a,b)=>b[1]-a[1])[0];
+    const mo=new Array(12).fill(0),mc=new Array(12).fill(0);Y.forEach(o=>{const m=new Date(o.t).getMonth();mo[m]+=o.s;mc[m]++});const hm=mc.indexOf(Math.max(...mc));
+    const wd=new Array(7).fill(0),hr=new Array(24).fill(0);inP.forEach(o=>{const d=new Date(o.t);wd[(d.getDay()+6)%7]++;hr[d.getHours()]++});
+    const hasTime=inP.some(o=>{const d=new Date(o.t);return d.getHours()||d.getMinutes()});
+    const yh=new Array(24).fill(0);Y.forEach(o=>yh[new Date(o.t).getHours()]++);const yhh=yh.indexOf(Math.max(...yh));
+    const yw=new Array(7).fill(0);Y.forEach(o=>yw[(new Date(o.t).getDay()+6)%7]++);const WD=['понедельникам','вторникам','средам','четвергам','пятницам','субботам','воскресеньям'],WS=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+    const days=[...new Set(Y.map(o=>ymd(new Date(o.t))))].sort();let gap={n:0},sk=0,bs=0,pv=null;
+    days.forEach(d=>{const t=new Date(d).getTime();if(pv!=null){const g=Math.round((t-pv)/864e5)-1;if(g>gap.n)gap={n:g,from:pv+864e5,to:t-864e5};sk=g===0?sk+1:1}else sk=1;bs=Math.max(bs,sk);pv=t});
+    const elapsed=Math.round((Math.min(now,new Date(YR,11,31))-y0)/864e5)+1;
+    const first=ord[0];
+    const fn=fun(sY||1),yfavs=[...yfm].sort((a,b)=>b[1]-a[1]),freq=Y.length?Math.max(1,Math.round(elapsed/Y.length)):0,Cap=s=>s[0].toUpperCase()+s.slice(1);
+    STORY=()=>[
+      {type:'cover',title:`Твой ${YR} в «${X.name}»`,kicker:F.many+' за год',big:nf(Y.length),sub:'потрачено '+rub(sY),stats:[[rub(Y.length?sY/Y.length:0),'средний чек'],[ytop?rub(ytop.s):'—','самый дорогой'],[freq?'раз в '+freq+' дн.':'—','как часто'],[rub(sAll),'за всё время']]},
+      {type:'facts',title:'Твои рекорды',cards:[ytop&&{l:'Самый дорогой',v:rub(ytop.s),s:`${keyOf(ytop)||X.name} · ${dd(ytop.t)}`},yfav&&{l:F.fav,v:yfav[0],s:rz(yfav[1])},Y.length&&{l:'Чаще всего',v:'по '+WD[yw.indexOf(Math.max(...yw))]},hasTime&&Y.length&&{l:'Любимое время',v:`${pad(yhh)}:00–${pad((yhh+1)%24)}:00`}].filter(Boolean)},
+      {type:'chart',title:Cap(F.many)+' по месяцам',sub:'Сколько раз в каждом месяце',vals:mc,labels:MS,hi:hm,stats:[[MN[hm],F.hungry.toLowerCase(),`${mc[hm]} · ${rub(mo[hm])}`],[gap.n?gap.n+' дн.':'—','самая долгая пауза',gap.n?dd(gap.from)+' — '+dd(gap.to):''],[bs>1?bs:'—','дней подряд','самая длинная серия'],[fn.v,fn.t.toLowerCase(),fn.s]]},
+      yfavs.length>1&&{type:'list',title:'Твой топ',sub:'Что брал чаще всего',items:yfavs.slice(0,5).map(([k,v])=>({name:k,sub:rz(v),bar:v/yfavs[0][1]}))},
+      {type:'grid',title:`${X.name}: мой ${YR}`,cells:[[F.many,nf(Y.length)],['потрачено',rub(sY)],['средний чек',rub(Y.length?sY/Y.length:0)],['самый дорогой',ytop?rub(ytop.s):'—'],[F.fav.toLowerCase(),yfav?yfav[0]:'—'],['месяц года',MN[hm]],['пауза',gap.n?gap.n+' дн.':'—'],['за всё время',rub(sAll)]]}];
+    $('#res').innerHTML=`${DEMO?'<p class="small mut" style="margin:0">Это пример на выдуманных данных. Загрузи свою выписку, чтобы увидеть свои '+F.many+'.</p>':''}${perHTML()}
+      <div class="tiles">${tile(rub(sAll),'потрачено за всё время')}${tile(rub(sY),'за '+YR+' год')}${tile(rub(sP),'за период')}${tile(nf(inP.length),F.many+' за период')}${tile(rub(avg),'средний чек')}${top[0]?tile(rub(top[0].s),'самый дорогой '+(F.one==='заказ'?'заказ':F.one==='поездка'?'поездка':'чек')):''}${retP?tile(rub(retP),'вернули'):''}</div>
+      ${yearBlock([{i:'ti-wallet',t:'Потрачено за год',v:rub(sY),s:first?`а всего с ${dd(first.t)} — ${rub(sAll)}`:''},
+        {i:F.icon,t:F.many[0].toUpperCase()+F.many.slice(1)+' за год',v:nf(Y.length),s:Y.length?`примерно раз в ${Math.max(1,Math.round(elapsed/Y.length))} дн.`:''},
+        ytop&&{i:'ti-crown',t:'Самый дорогой',v:rub(ytop.s),s:`${keyOf(ytop)||X.name} · ${dd(ytop.t)}`},
+        yfav&&{i:'ti-heart',t:F.fav,v:yfav[0],s:rz(yfav[1])},
+        Y.length&&{i:'ti-calendar-stats',t:F.hungry,v:MN[hm],s:`${mc[hm]} ${F.many} · ${rub(mo[hm])}`},
+        Y.length&&{i:'ti-calendar-week',t:'Чаще всего',v:'по '+WD[yw.indexOf(Math.max(...yw))]},
+        hasTime&&Y.length&&{i:'ti-clock',t:'Любимое время',v:`${pad(yhh)}:00–${pad((yhh+1)%24)}:00`},
+        gap.n&&{i:'ti-zzz',t:'Самая долгая пауза',v:gap.n+' дн.',s:`${dd(gap.from)} — ${dd(gap.to)}`},
+        bs>1&&{i:'ti-flame',t:'Дней подряд',v:bs,s:'самая длинная серия'},
+        sY&&fun(sY)])}
+      <div class="two"><div class="card"><h2>${F.many[0].toUpperCase()+F.many.slice(1)} по месяцам ${YR}</h2>${mchart(mc,MN,hm)}</div><div class="card"><h2>Траты по месяцам ${YR}</h2>${mchart(mo.map(Math.round),MN,mo.indexOf(Math.max(...mo)))}</div></div>
+      <div class="two"><div class="card"><h2>${favs.length?F.fav.replace('Любим','Любим')+'ы и частые':'Дни недели'}</h2>${favs.length?bars(favs.slice(0,8),v=>rz(v)):bars(wd.map((v,i)=>[WS[i],v]),v=>rz(v))}</div>
+        <div class="card"><h2>Самые дорогие</h2><table>${top.map(o=>`<tr><td>${esc(keyOf(o)||X.name)}<br><span class="small mut">${dd(o.t)}</span></td><td class="n"><b>${rub(o.s)}</b></td></tr>`).join('')||'<tr><td class="mut">Нет данных за период.</td></tr>'}</table></div></div>
+      ${hasTime?`<div class="two"><div class="card"><h2>Время суток</h2>${mchart(hr,hr.map((_,i)=>pad(i)+':00'),hr.indexOf(Math.max(...hr)),hr.map(()=>''))}<div class="small mut" style="display:flex;justify-content:space-between"><span>00:00</span><span>12:00</span><span>23:00</span></div></div><div class="card"><h2>Дни недели</h2>${bars(wd.map((v,i)=>[WS[i],v]),v=>rz(v))}</div></div>`:''}`;
+    $('#res').style.display='grid';bindPer(draw);
+  }
+};
+
+// ---------- ЧАТЫ (Telegram JSON, WhatsApp TXT) ----------
+function chatEngine(kind){
+  const isTG=kind==='tg';
+  $('#connect').innerHTML=`<h2>Загрузи экспорт ${isTG?'из Telegram':'чата WhatsApp'}</h2>
+    <div class="drop" id="dz"><i class="ti ${isTG?'ti-file-code':'ti-file-text'}" aria-hidden="true"></i><p style="margin:6px 0 2px;font-weight:800">Перетащи файл сюда или нажми, чтобы выбрать</p><p class="small mut" style="margin:0">${isTG?'Файл result.json':'Файл .txt'} · не покидает твоё устройство</p><input type="file" accept="${isTG?'.json':'.txt'}" hidden></div>
+    <ol class="ol small mut">${isTG?`<li>Открой Telegram Desktop на компьютере.</li><li>${X.name==='Весь Telegram-аккаунт'?'Настройки → Продвинутые → «Экспорт данных из Telegram», формат JSON.':'Открой нужный чат → меню ⋮ → «Экспорт истории чата», формат JSON, медиа можно не включать.'}</li><li>Загрузи сюда файл result.json.</li>`
+      :`<li>Открой чат в WhatsApp на телефоне.</li><li>Меню ⋮ → «Ещё» → «Экспорт чата» → «Без медиа».</li><li>Сохрани .txt файл и загрузи его сюда.</li>`}</ol>
+    <div class="row" style="margin-top:10px"><button type="button" class="btn ghost" id="demo"><i class="ti ti-eye" aria-hidden="true"></i>Посмотреть на примере</button></div>
+    <div class="err" id="err"></div><div id="pick"></div>`;
+  let CH=[],MSG=[],DEMO=false;
+  const flat=t=>typeof t==='string'?t:Array.isArray(t)?t.map(x=>typeof x==='string'?x:(x&&x.text)||'').join(''):'';
+  function fromTG(data){
+    const list=data.chats&&data.chats.list?data.chats.list:[data];
+    CH=list.map(c=>({name:c.name||(c.type==='saved_messages'?'Избранное':'Без названия'),type:c.type,msgs:(c.messages||[]).filter(m=>m.type==='message').map(m=>({t:Date.parse(m.date),from:m.from||m.actor||'Неизвестно',text:flat(m.text),media:m.media_type||(m.photo?'photo':''),sticker:!!m.sticker_emoji}))})).filter(c=>c.msgs.length);
+    if(!CH.length)throw new Error('В файле не нашлось сообщений. Нужен экспорт в формате JSON.');
+    CH.sort((a,b)=>b.msgs.length-a.msgs.length);
+    $('#pick').innerHTML=CH.length>1?`<label class="small mut" style="display:grid;gap:4px;margin-top:12px;max-width:420px">Чат<select id="chs"><option value="all">Все чаты (${CH.length})</option>${CH.map((c,i)=>`<option value="${i}">${esc(c.name)} · ${c.msgs.length}</option>`).join('')}</select></label>`:'';
+    if(CH.length>1)$('#chs').onchange=pickChat;pickChat();
+  }
+  function fromWA(text){
+    const re=/^\[?(\d{1,2})[./](\d{1,2})[./](\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*(?:[AP]M)?\]?\s*(?:[-–—]\s*)?([^:]{1,60}?):\s([\s\S]*)$/;
+    const out=[];text.split(/\r?\n/).forEach(line=>{line=line.replace(/[‎‏]/g,'');const m=line.match(re);
+      if(m){let y=+m[3];if(y<100)y+=2000;out.push({t:new Date(y,+m[2]-1,+m[1],+m[4],+m[5]).getTime(),from:m[6].trim(),text:m[7],media:/<(медиафайлы опущены|media omitted)>|<без медиафайлов>/i.test(m[7])?'media':'',sticker:false})}
+      else if(out.length&&line.trim())out[out.length-1].text+='\n'+line});
+    if(!out.length)throw new Error('Не узнал формат файла. Нужен .txt из «Экспорт чата» в WhatsApp.');
+    CH=[{name:'Чат WhatsApp',msgs:out}];$('#pick').innerHTML='';pickChat();
+  }
+  function pickChat(){const v=$('#chs')?$('#chs').value:'0';MSG=v==='all'?CH.flatMap(c=>c.msgs.map(m=>({...m,chat:c.name}))):CH[+v].msgs.map(m=>({...m,chat:CH[+v].name}));err('');draw()}
+  async function file(f){DEMO=false;err('Читаю файл…');try{const t=await f.text();if(isTG)fromTG(JSON.parse(t));else fromWA(t)}catch(x){err(x.message&&!/JSON/.test(x.message)?x.message:'Не получилось прочитать файл. '+(isTG?'Нужен result.json в формате JSON.':'Нужен .txt из WhatsApp.'))}}
+  dropZone('#dz','',file);
+  $('#demo').onclick=()=>{DEMO=true;const ppl=['Ты','Аня','Макс','Лера'],words=['привет','как дела','го играть','скинь фото','завтра встречаемся','ахаха','спасибо','это огонь','смотри что нашёл','когда созвон'];let s=11;const r=()=>{s=(s*9301+49297)%233280;return s/233280};
+    const msgs=[];const now=Date.now();for(let d=0;d<420;d++){const k=Math.floor(r()*14);for(let i=0;i<k;i++){const h=Math.floor(8+r()*16);msgs.push({t:now-d*864e5-(24-h)*36e5,from:ppl[Math.floor(r()*r()*4)],text:words[Math.floor(r()*words.length)]+(r()<.2?' 😂':''),media:r()<.08?'voice_message':'',sticker:r()<.06})}}
+    CH=[{name:'Пример чата',msgs:msgs.sort((a,b)=>a.t-b.t)}];$('#pick').innerHTML='';pickChat()};
+  const STOP=new Set('это как что так вот тут там уже еще ещё если когда тоже есть было будет быть очень просто только можно нужно надо меня тебя тебе мне него неё она они мы вы ты он все всё весь чтобы потому сейчас кто где для без над под при про через или либо даже вообще ладно хорошо давай типа https http'.split(' '));
+  function draw(){
+    const[from,to]=perRange(),L=MSG.filter(m=>m.t>=from&&m.t<=to),y0=new Date(YR,0,1).getTime(),Y=MSG.filter(m=>m.t>=y0);
+    const by=k=>{const m=new Map();L.forEach(x=>m.set(x[k],(m.get(x[k])||0)+1));return[...m].sort((a,b)=>b[1]-a[1])};
+    const ppl=by('from'),chats=CH.length>1&&$('#chs')&&$('#chs').value==='all'?by('chat'):null;
+    const hr=new Array(24).fill(0),wd=new Array(7).fill(0),mo=new Array(12).fill(0);L.forEach(m=>{const d=new Date(m.t);hr[d.getHours()]++;wd[(d.getDay()+6)%7]++});Y.forEach(m=>mo[new Date(m.t).getMonth()]++);
+    const wc=new Map();L.forEach(m=>(m.text||'').toLowerCase().match(/[a-zа-яё]{4,}/gi)?.forEach(w=>{if(!STOP.has(w))wc.set(w,(wc.get(w)||0)+1)}));const words=[...wc].sort((a,b)=>b[1]-a[1]).slice(0,12);
+    const ec=new Map();L.forEach(m=>(m.text||'').match(/\p{Extended_Pictographic}/gu)?.forEach(e=>ec.set(e,(ec.get(e)||0)+1)));const emo=[...ec].sort((a,b)=>b[1]-a[1]).slice(0,8);
+    const days=[...new Set(L.map(m=>ymd(new Date(m.t))))].sort();let sk=0,bs=0,prev=null;days.forEach(d=>{const t=new Date(d).getTime();sk=prev!=null&&t-prev<=864e5*1.5?sk+1:1;bs=Math.max(bs,sk);prev=t});
+    const dc=new Map();L.forEach(m=>{const k=ymd(new Date(m.t));dc.set(k,(dc.get(k)||0)+1)});const topDay=[...dc].sort((a,b)=>b[1]-a[1])[0];
+    const yp=new Map();Y.forEach(m=>yp.set(m.from,(yp.get(m.from)||0)+1));const ypp=[...yp].sort((a,b)=>b[1]-a[1]);
+    const yh=new Array(24).fill(0);Y.forEach(m=>yh[new Date(m.t).getHours()]++);const yhh=yh.indexOf(Math.max(...yh));
+    const yw=new Map();Y.forEach(m=>(m.text||'').toLowerCase().match(/[a-zа-яё]{4,}/gi)?.forEach(w=>{if(!STOP.has(w))yw.set(w,(yw.get(w)||0)+1)}));const yword=[...yw].sort((a,b)=>b[1]-a[1])[0];
+    const ym=mo.indexOf(Math.max(...mo)),voice=L.filter(m=>/voice/.test(m.media)).length,stick=L.filter(m=>m.sticker).length;
+    const yc=new Map();Y.forEach(m=>yc.set(m.chat,(yc.get(m.chat)||0)+1));const ych=chats?[...yc].sort((a,b)=>b[1]-a[1])[0]:null;
+    const WD=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+    const ywords=[...yw].sort((a,b)=>b[1]-a[1]),ydays=new Set(Y.map(m=>ymd(new Date(m.t)))).size,wordsN=Y.reduce((a,m)=>a+((m.text||'').match(/\S+/g)||[]).length,0),pages=Math.max(1,Math.round(wordsN/250));
+    const yec=new Map();Y.forEach(m=>(m.text||'').match(/\p{Extended_Pictographic}/gu)?.forEach(e=>yec.set(e,(yec.get(e)||0)+1)));const yemo=[...yec].sort((a,b)=>b[1]-a[1]);
+    const yvoice=Y.filter(m=>/voice/.test(m.media)).length;
+    STORY=()=>[
+      {type:'cover',title:`Твой ${YR} в «${CH.length>1&&$('#chs')&&$('#chs').value==='all'?'Telegram':(CH[0]&&CH[$('#chs')&&$('#chs').value!=='all'?+$('#chs').value:0]||{name:X.name}).name}»`,kicker:'сообщений за год',big:nf(Y.length),stats:[[ypp.length,'участников'],[nf(Y.length/Math.max(1,ydays)),'в среднем в день'],[ydays,'дней на связи'],[nf(pages),'страниц, если издать книгой']]},
+      ych&&{type:'list',title:'Твои чаты',sub:'Где пишешь больше всего',items:[...yc].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v],i,arr)=>({name:k,sub:`${nf(v)} сообщений`,bar:v/arr[0][1]}))},
+      ypp.length&&{type:'list',title:'Кто пишет больше',sub:'Самые активные',items:ypp.slice(0,5).map(([k,v])=>({name:k,sub:`${nf(v)} сообщений · ${pct(v,Y.length)}`,bar:v/ypp[0][1]}))},
+      {type:'chart',title:'Когда вы общались',sub:'Сообщения по месяцам',vals:mo,labels:MS,hi:ym,stats:[[MN[ym],'самый болтливый месяц',nf(mo[ym])+' сообщений'],[`${pad(yhh)}:00`,'любимое время',''],[topDay?dd(new Date(topDay[0]).getTime()):'—','самый активный день',topDay?nf(topDay[1])+' сообщений':''],[yvoice||bs+' дн.',yvoice?'голосовых':'серия дней подряд','']]},
+      (ywords.length||yemo.length)&&{type:'facts',title:'Ваши словечки',cards:[ywords[0]&&{l:'Любимое слово',v:'«'+ywords[0][0]+'»',s:rz(ywords[0][1])},ywords[1]&&{l:'Второе место',v:'«'+ywords[1][0]+'»',s:rz(ywords[1][1])},ywords[2]&&{l:'Третье место',v:'«'+ywords[2][0]+'»',s:rz(ywords[2][1])},yemo[0]&&{l:'Любимый эмодзи',v:yemo.slice(0,3).map(e=>e[0]).join(' '),s:rz(yemo[0][1])}].filter(Boolean)},
+      {type:'grid',title:`Мой ${YR} в переписке`,cells:[['сообщений',nf(Y.length)],['дней на связи',ydays],['пишет больше всех',ypp[0]?ypp[0][0]:'—'],['любимое слово',ywords[0]?ywords[0][0]:'—'],['болтливый месяц',MN[ym]],['любимое время',`${pad(yhh)}:00`],['страниц книги',nf(pages)],['серия дней',bs]]}];
+    $('#res').innerHTML=`${DEMO?'<p class="small mut" style="margin:0">Это пример на выдуманных сообщениях. Загрузи свой экспорт, чтобы увидеть свою статистику.</p>':''}${perHTML()}
+      <div class="tiles">${tile(nf(L.length),'сообщений за период')}${tile(nf(Y.length),'сообщений за '+YR+' год')}${tile(ppl.length,'участников')}${tile(nf(L.length/Math.max(1,days.length)),'в среднем в день')}${tile(bs+' дн.','самая длинная серия')}${voice?tile(voice,'голосовых'):''}${stick?tile(stick,'стикеров'):''}</div>
+      ${yearBlock([{i:'ti-messages',t:'Сообщений за год',v:nf(Y.length),s:MSG.length?'первое в файле — '+dd(MSG[0].t):''},
+        ych&&{i:'ti-heart',t:'Самый частый чат',v:ych[0],s:nf(ych[1])+' сообщений'},
+        ypp[0]&&{i:'ti-user-star',t:CH.length>1&&!ych?'Самый активный участник':'Пишет больше всех',v:ypp[0][0],s:`${nf(ypp[0][1])} сообщений · ${Math.round(ypp[0][1]/Math.max(1,Y.length)*100)}%`},
+        Y.length&&{i:'ti-clock',t:'Во сколько чаще пишете',v:`${pad(yhh)}:00–${pad((yhh+1)%24)}:00`},
+        yword&&{i:'ti-quote',t:'Любимое слово',v:'«'+yword[0]+'»',s:rz(yword[1])},
+        Y.length&&{i:'ti-calendar-stats',t:'Самый болтливый месяц',v:MN[ym],s:nf(mo[ym])+' сообщений'},
+        topDay&&{i:'ti-flame',t:'Самый активный день',v:dd(new Date(topDay[0]).getTime()),s:nf(topDay[1])+' сообщений'}])}
+      <div class="two"><div class="card"><h2>${chats?'Чаты':'Кто пишет больше'}</h2>${bars((chats||ppl).slice(0,10),v=>nf(v))}</div><div class="card"><h2>Сообщения по месяцам ${YR}</h2>${mchart(mo,MN,ym)}</div></div>
+      <div class="two"><div class="card"><h2>Время суток</h2>${mchart(hr,hr.map((_,i)=>pad(i)+':00'),hr.indexOf(Math.max(...hr)),hr.map(()=>''))}<div class="small mut" style="display:flex;justify-content:space-between"><span>00:00</span><span>12:00</span><span>23:00</span></div></div>
+        <div class="card"><h2>Дни недели</h2>${bars(wd.map((v,i)=>[WD[i],v]),v=>nf(v))}</div></div>
+      <div class="two"><div class="card"><h2>Любимые слова</h2>${bars(words,v=>rz(v))}</div><div class="card"><h2>Эмодзи</h2>${emo.length?`<div style="display:flex;flex-wrap:wrap;gap:10px">${emo.map(e=>`<span style="font-size:28px">${esc(e[0])}<span class="small mut" style="font-size:13px"> ${nf(e[1])}</span></span>`).join('')}</div>`:'<p class="mut">Эмодзи не нашлось.</p>'}</div></div>`;
+    $('#res').style.display='grid';bindPer(draw);
+  }
+}
+E.tg=()=>chatEngine('tg');E.wa=()=>chatEngine('wa');
+
+// ---------- В РАЗРАБОТКЕ (+ экран разрешения для входа через аккаунт) ----------
+// ▼ Когда зарегистрируешь приложение у сервиса (например, VK ID), впиши сюда адрес страницы входа — кнопка начнёт переводить на сайт сервиса.
+const OAUTH={};
+const SCOPES={'Моя страница ВК':['Профиль: имя и фото','Стена: твои посты и лайки','Друзья: количество и активность'],'Сообщество ВК':['Статистика сообщества: охваты, подписчики','Посты сообщества'],'VK Музыка':['Аудиозаписи и история прослушиваний'],
+  'Авито':['Твои объявления и их просмотры','Сделки'],'eBay':['История покупок и продаж'],'Одноклассники':['Профиль','Группы и активность'],'Мой Telegram-канал':['Статистика канала: подписчики, просмотры'],
+  'Spotify':['История прослушиваний','Топ треков и артистов'],'Strava':['Тренировки: дистанция, темп, время'],'Polar':['Тренировки и пульс'],'hh.ru':['Резюме и его просмотры','Отклики и приглашения'],'Почта':['Письма-чеки и рассылки — только заголовки']};
+E.dev=()=>{
+  const can=X.m!=='research',oa=X.m==='oauth';
+  const sc=SCOPES[X.name]||['Профиль и статистика'];
+  $('#connect').innerHTML=oa?`<h2>Подключение «${esc(X.name)}»</h2>
+    <div class="oa"><div class="oah">${ico(X)}<i class="ti ti-arrows-exchange" aria-hidden="true" style="font-size:24px;color:var(--mut)"></i><span class="mono" style="--c:#2f5bff"><svg viewBox="0 0 64 64" style="width:70%;height:70%"><use href="#logo"/></svg></span></div>
+      <p style="margin:12px 0 6px;font-weight:800">Анализатор просит доступ <u>только на чтение</u>:</p>
+      <ul class="sc">${sc.map(s=>`<li><i class="ti ti-check" aria-hidden="true"></i>${esc(s)}</li>`).join('')}</ul>
+      <p class="small mut" style="margin:8px 0 0"><i class="ti ti-shield-lock" aria-hidden="true"></i> Пароль вводится только на сайте ${esc(X.dom)} — Анализатор его не видит. Доступ можно отозвать в настройках сервиса в любой момент.</p></div>
+    <label class="cons"><input type="checkbox" id="ok"><span>Я разрешаю Анализатору читать эти данные из «${esc(X.name)}» для построения статистики и итогов года.</span></label>
+    <div class="row"><button type="button" class="btn" id="go" aria-disabled="true"><i class="ti ti-external-link" aria-hidden="true"></i>Разрешить и перейти на ${esc(X.dom)}</button>
+    <a class="btn ghost" href="mailto:${MAIL}?subject=${encodeURIComponent('Хочу анализ: '+X.name)}"><i class="ti ti-bell" aria-hidden="true"></i>Хочу этот сервис</a></div>
+    <div class="err" id="err" style="color:var(--mut)"></div>`
+  :`<h2>${can?'Как будет подключаться':'Пока нет способа подключить'}</h2><p class="mut" style="margin:0">${esc(mm.d)}</p>
+    <ol class="ol">${mm.s.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>
+    ${can?`<label class="cons"><input type="checkbox" id="ok"><span>Я разрешаю Анализатору читать мои данные из «${esc(X.name)}» только для построения статистики. Разрешение можно отозвать в любой момент.</span></label>`:''}
+    <div class="row">${can?`<button type="button" class="btn" id="go" aria-disabled="true"><i class="ti ti-plug-connected" aria-hidden="true"></i>Подключить</button>`:''}
+    <a class="btn ghost" href="mailto:${MAIL}?subject=${encodeURIComponent('Хочу анализ: '+X.name)}"><i class="ti ti-bell" aria-hidden="true"></i>Хочу этот сервис</a></div>
+    <div class="err" id="err" style="color:var(--mut)"></div>`;
+  if(can){$('#ok').onchange=e=>$('#go').setAttribute('aria-disabled',!e.target.checked);
+    $('#go').onclick=()=>{if(oa&&OAUTH[X.name]){location.href=OAUTH[X.name];return}
+      err(oa?`Переход на ${X.dom} заработает, когда приложение Анализатора будет зарегистрировано в «${X.name}». Нажми «Хочу этот сервис» — сообщим о запуске.`:`Подключение «${X.name}» ещё в разработке. Нажми «Хочу этот сервис» — сообщим, когда запустим.`)}}
+  const plan=YEAR[X.cat.id]||[];
+  $('#res').innerHTML=`<section class="year"><h2>Итоги года «${esc(X.name)}»<span class="badge-p">PREMIUM · скоро</span></h2><p style="margin:0 0 12px;opacity:.9">Что покажем, когда подключим сервис:</p>
+    <div class="yg">${plan.map(p=>`<div class="yc"><i class="ti ti-sparkles" aria-hidden="true"></i><b style="font-size:17px">${esc(p)}</b></div>`).join('')}</div></section>`;
+  $('#res').style.display='grid';
+};
+// загрузка внешнего скрипта (Excel)
+function need(src){return new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`)&&window.XLSX)return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('не загрузилась библиотека для Excel — сохрани выписку в CSV'));document.head.appendChild(s)})}
+(E[X.eng]||E.dev)();
+}
+}
+</script>
+</body>
+</html>
