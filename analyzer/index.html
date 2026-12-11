@@ -254,13 +254,13 @@ const C=[
   ['VK Музыка','VM','Что слушал и сколько','oauth','vk.com']]},
  {id:'social',n:'Соцсети и мессенджеры',i:'ti-message-circle',c:'#e0245e',d:'Активность, охваты, переписки',s:[
   ['WhatsApp','WA','Переписки: кто пишет больше, время, слова','export','whatsapp.com'],
-  ['YouTube','YT','Видео, просмотры, рост канала','open','youtube.com'],['TikTok','TT','Просмотры, лайки, время в приложении','export','tiktok.com'],
-  ['Instagram','IG','Публикации и активность','export','instagram.com'],['MAX','MX','Чаты и активность','research','max.ru'],
+  ['YouTube','YT','История просмотров: каналы, Shorts, во сколько смотришь','export','youtube.com'],['TikTok','TT','Сколько видео посмотрел, лайки, когда залипаешь','export','tiktok.com'],
+  ['Instagram','IG','Директ: с кем переписываешься, активные часы, слова','export','instagram.com'],['MAX','MX','Чаты и активность','research','max.ru'],
   ['Одноклассники','ОК','Активность и группы','oauth','ok.ru'],['Twitch','TW','Стримы, зрители, часы','open','twitch.tv'],
   ['Discord','DC','Серверы, сообщения, голос','export','discord.com'],['Дзен','ДЗ','Статьи и дочитывания','research','dzen.ru'],['Pinterest','PI','Пины и доски','export','pinterest.com']]},
  {id:'media',n:'Музыка, кино и книги',i:'ti-headphones',c:'#ff2d55',d:'Прослушивания, просмотры, жанры',s:[
   ['Яндекс Музыка','ЯМ','Топ треков и артистов за год','research','music.yandex.ru'],['Звук','ЗВ','Треки и артисты','research','zvuk.com'],
-  ['Spotify','SP','Топы, жанры, минуты','oauth','spotify.com'],['YouTube Music','YM','История прослушиваний','export','music.youtube.com'],
+  ['Spotify','SP','Минуты, топ артистов и треков, когда слушаешь','export','spotify.com'],['YouTube Music','YM','Топ артистов и треков, история прослушиваний','export','music.youtube.com'],
   ['Apple Music','AM','Прослушивания','export','music.apple.com'],['Кинопоиск','КП','Оценки, жанры, часы фильмов','research','kinopoisk.ru'],
   ['Okko','OK','Что смотрел и сколько','research','okko.tv'],['Иви','ИВ','История просмотров','research','ivi.ru'],['Wink','WK','Фильмы и ТВ','research','wink.ru'],
   ['Литрес','ЛР','Прочитанные книги и часы','research','litres.ru'],['Яндекс Книги','ЯК','Чтение по дням','research','books.yandex.ru']]},
@@ -275,10 +275,10 @@ const C=[
   ['Туту','TU','Билеты и маршруты','export','tutu.ru'],['Яндекс Путешествия','ЯП','Отели и поездки','export','travel.yandex.ru'],
   ['Островок','ОС','Бронирования отелей','export','ostrovok.ru'],['Суточно.ру','СУ','Бронирования жилья','research','sutochno.ru']]},
  {id:'sport',n:'Спорт и здоровье',i:'ti-run',c:'#10b981',d:'Шаги, тренировки, сон',s:[
-  ['Strava','SV','Пробежки, темп, километры','oauth','strava.com'],['Apple Здоровье','AH','Шаги, сон, пульс','export','apple.com'],
+  ['Strava','SV','Пробежки, заезды, километры, рекорды','export','strava.com'],['Apple Здоровье','AH','Шаги, сон, пульс','export','apple.com'],
   ['Garmin','GR','Тренировки и восстановление','export','garmin.com'],['Mi Fitness','MI','Шаги и сон','export','mi.com'],
   ['Huawei Здоровье','HW','Активность и сон','export','huawei.com'],['Samsung Health','SH','Шаги, сон, тренировки','export','samsung.com'],
-  ['Zepp','ZP','Активность и сон','export','zepp.com'],['Polar','PL','Тренировки и пульс','oauth','polar.com'],['Health Connect','HC','Данные Android о здоровье','export','android.com']]},
+  ['Zepp','ZP','Активность и сон','export','zepp.com'],['Polar','PL','Тренировки, километры, время','export','polar.com'],['Health Connect','HC','Данные Android о здоровье','export','android.com']]},
  {id:'work',n:'Работа и учёба',i:'ti-briefcase',c:'#6366f1',d:'Отклики, заказы, курсы, код',s:[
   ['hh.ru','HH','Отклики, приглашения, просмотры резюме','oauth','hh.ru'],['GitHub','GH','Коммиты, языки, активность','open','github.com'],
   ['Kwork','KW','Заказы и заработок','research','kwork.ru'],['FL.ru','FL','Проекты и отзывы','research','fl.ru'],
@@ -286,10 +286,10 @@ const C=[
   ['Stepik','SK','Курсы и прогресс','open','stepik.org'],['Яндекс Практикум','ЯП','Прогресс обучения','research','practicum.yandex.ru'],
   ['Skillbox','SB','Курсы и прогресс','research','skillbox.ru'],['Duolingo','DL','Серия дней, опыт, языки','research','duolingo.com']]},
  {id:'invest',n:'Инвестиции и крипта',i:'ti-chart-candle',c:'#0ea5a4',d:'Портфель, доходность, сделки',s:[
-  ['Т-Инвестиции','ТИ','Портфель и доходность','key','tbank.ru'],['Сбер Инвестиции','СИ','Отчёт брокера','export','sberbank.ru'],
-  ['Альфа-Инвестиции','АИ','Отчёт брокера','export','alfabank.ru'],['Финам','ФН','Сделки и портфель','key','finam.ru'],
-  ['БКС','БК','Отчёт брокера','export','bcs.ru'],['Московская биржа','МБ','Котировки и индексы','open','moex.com'],
-  ['Binance','BN','Сделки и баланс','key','binance.com'],['Bybit','BY','Сделки и PnL','key','bybit.com'],['OKX','OX','Сделки и баланс','key','okx.com']]},
+  ['Т-Инвестиции','ТИ','Сделки, любимые бумаги, обороты','export','tbank.ru'],['Сбер Инвестиции','СИ','Сделки, любимые бумаги, обороты','export','sberbank.ru'],
+  ['Альфа-Инвестиции','АИ','Сделки, любимые бумаги, обороты','export','alfabank.ru'],['Финам','ФН','Сделки, любимые бумаги, обороты','export','finam.ru'],
+  ['БКС','БК','Сделки, любимые бумаги, обороты','export','bcs.ru'],['Московская биржа','МБ','Котировки и индексы','open','moex.com'],
+  ['Binance','BN','Сделки, любимые монеты, обороты','export','binance.com'],['Bybit','BY','Сделки, PnL, любимые пары','export','bybit.com'],['OKX','OX','Сделки, любимые монеты, обороты','export','okx.com']]},
  {id:'phone',n:'Данные телефона и аккаунтов',i:'ti-device-mobile',c:'#64748b',d:'Экранное время, архивы данных',s:[
   ['Google Takeout','GT','Архив данных Google','export','takeout.google.com'],['Яндекс ID','ЯИ','Данные аккаунта Яндекса','export','id.yandex.ru'],
   ['Данные Apple ID','AI','Архив данных Apple','export','privacy.apple.com'],['Экранное время iPhone','iP','Время в приложениях','research','apple.com'],
@@ -321,7 +321,9 @@ const KW={'Wildberries':'wildberries|вайлдберриз|вайлдбериз
 'Купер':'kuper|купер|sbermarket|сбермаркет','ВкусВилл':'vkusvill|вкусвилл','Пятёрочка':'pyaterochka|пят[её]рочка|5ka','Перекрёсток':'perekrestok|перекр[её]сток','Магнит':'magnit|магнит','Додо Пицца':'dodo|додо',
 'Aviasales':'aviasales|авиасейлс','РЖД':'rzd|ржд|фпк|fpc|пригород','Туту':'tutu','Яндекс Путешествия':'yandex.?travel|яндекс.?путешеств','Островок':'ostrovok|островок','Суточно.ру':'sutochno|суточно'};
 // какие сервисы уже работают и каким движком
-const ENG={'FACEIT':'faceit','CS2 · Valve':'valve','Dota 2':'dota','Личные чаты Telegram':'tg','Группы Telegram':'tg','Весь Telegram-аккаунт':'tg','WhatsApp':'wa'};
+const ENG={'FACEIT':'faceit','CS2 · Valve':'valve','Dota 2':'dota','GitHub':'github','YouTube':'yt','YouTube Music':'ytm','Spotify':'spotify','TikTok':'tiktok','Instagram':'ig',
+ 'Strava':'sport','Garmin':'sport','Polar':'sport','Apple Здоровье':'sport','Samsung Health':'sport','Zepp':'sport','Mi Fitness':'sport','Huawei Здоровье':'sport',
+ 'Т-Инвестиции':'trades','Сбер Инвестиции':'trades','Альфа-Инвестиции':'trades','Финам':'trades','БКС':'trades','Binance':'trades','Bybit':'trades','OKX':'trades','Личные чаты Telegram':'tg','Группы Telegram':'tg','Весь Telegram-аккаунт':'tg','WhatsApp':'wa'};
 C.find(c=>c.id==='banks').s.forEach(s=>ENG[s[0]]='bank');
 Object.keys(KW).forEach(n=>ENG[n]='orders');
 const TR={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'c',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};
